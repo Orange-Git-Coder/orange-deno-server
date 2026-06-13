@@ -1,0 +1,63 @@
+{
+  "version": "5",
+  "specifiers": {
+    "jsr:@std/assert@1": "1.0.19",
+    "jsr:@std/internal@^1.0.12": "1.0.14",
+    "npm:drizzle-orm@0.35": "0.35.3_@libsql+client-wasm@0.17.3_sql.js@1.14.1",
+    "npm:sql.js@^1.11.0": "1.14.1"
+  },
+  "jsr": {
+    "@std/assert@1.0.19": {
+      "integrity": "eaada96ee120cb980bc47e040f82814d786fe8162ecc53c91d8df60b8755991e",
+      "dependencies": [
+        "jsr:@std/internal"
+      ]
+    },
+    "@std/internal@1.0.14": {
+      "integrity": "291516b3d4c35024d6ffbc0a9df5bf4c64116e05b50012cf846710152d2ffdf7"
+    }
+  },
+  "npm": {
+    "@libsql/client-wasm@0.17.3": {
+      "integrity": "sha512-b5aUm/xoepcO5kp2dIXx9GdlWewys7BFORg0i03xKxIG58NArejoTxOY9D9olSjvbIjC06LlaQul3CXAEMEJew==",
+      "dependencies": [
+        "@libsql/core",
+        "js-base64"
+      ],
+      "tarball": "https://registry.npmmirror.com/@libsql/client-wasm/-/client-wasm-0.17.3.tgz"
+    },
+    "@libsql/core@0.17.3": {
+      "integrity": "sha512-2UjK1i7JBkMduJo4WdvvBxMMvVJ31pArBZNONyz/GCJJAH+1UHat2X6vn10S/WpY5fKzIT98WqYFl2vzWRLOfg==",
+      "dependencies": [
+        "js-base64"
+      ],
+      "tarball": "https://registry.npmmirror.com/@libsql/core/-/core-0.17.3.tgz"
+    },
+    "drizzle-orm@0.35.3_@libsql+client-wasm@0.17.3_sql.js@1.14.1": {
+      "integrity": "sha512-Uv6N+b36x4BaZlxc96e+ag7RnMapBLGhc4SSi2F7RDwqYJipWjaU/P68RUp1FbW9r+mxoDp8nMz2Eece8PJxfA==",
+      "dependencies": [
+        "@libsql/client-wasm",
+        "sql.js"
+      ],
+      "optionalPeers": [
+        "sql.js"
+      ],
+      "tarball": "https://registry.npmmirror.com/drizzle-orm/-/drizzle-orm-0.35.3.tgz"
+    },
+    "js-base64@3.7.8": {
+      "integrity": "sha512-hNngCeKxIUQiEUN3GPJOkz4wF/YvdUdbNL9hsBcMQTkKzboD7T/q3OYOuuPZLUE6dBxSGpwhk5mwuDud7JVAow==",
+      "tarball": "https://registry.npmmirror.com/js-base64/-/js-base64-3.7.8.tgz"
+    },
+    "sql.js@1.14.1": {
+      "integrity": "sha512-gcj8zBWU5cFsi9WUP+4bFNXAyF1iRpA3LLyS/DP5xlrNzGmPIizUeBggKa8DbDwdqaKwUcTEnChtd2grWo/x/A==",
+      "tarball": "https://registry.npmmirror.com/sql.js/-/sql.js-1.14.1.tgz"
+    }
+  },
+  "workspace": {
+    "dependencies": [
+      "jsr:@std/assert@1",
+      "npm:drizzle-orm@0.35",
+      "npm:sql.js@^1.11.0"
+    ]
+  }
+}
