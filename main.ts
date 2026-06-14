@@ -1,16 +1,19 @@
 // ============================================================
-// 应用入口文件
-// 初始化数据库连接 → 加载路由 → 启动 HTTP 服务器
+// 应用入口
 // ============================================================
-import { initDatabase } from "./src/db/connection.ts";
-import { config } from "./src/config/index.ts";
-import "./src/app.ts"; // 导入后自动注册所有路由
-import { serve } from "./src/router.ts";
+import { initDatabase, gracefulShutdown } from "./src/database/index.ts";
+import { createApp } from "./src/app.ts";
+import { config } from "./src/config/constants.ts";
 
-// 初始化数据库（加载或创建 SQLite 文件，自动建表）
-await initDatabase(config.db_path);
-console.log("💾 database initialized: " + config.db_path);
-console.log("🚀 server running on http://localhost:" + config.port);
+await initDatabase();
+console.log("💾 数据库初始化完成");
 
-// 启动 HTTP 服务器，监听指定端口
-serve(config.port);
+const app = createApp(config);
+console.log(`🚀 服务已启动: http://localhost:${config.port}`);
+
+const ac = new AbortController();
+Deno.addSignalListener("SIGINT", () => ac.abort());
+Deno.addSignalListener("SIGTERM", () => ac.abort());
+
+Deno.serve({ port: config.port, signal: ac.signal }, app.fetch);
+await gracefulShutdown();

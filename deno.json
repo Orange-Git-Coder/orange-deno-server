@@ -1,16 +1,22 @@
 {
-  "tasks": {
-    "dev": "deno run --watch --allow-net --allow-read --allow-write --allow-env main.ts",
-    "start": "deno run --allow-net --allow-read --allow-write --allow-env main.ts",
-    "test": "deno test --allow-net --allow-read --allow-write --allow-env tests/"
-  },
-  "imports": {
-    "@std/assert": "jsr:@std/assert@1",
-    "drizzle-orm": "npm:drizzle-orm@^0.35.0",
-    "drizzle-orm/sql-js": "npm:drizzle-orm@^0.35.0/sql-js",
-    "sql.js": "npm:sql.js@^1.11.0"
-  },
-  "compilerOptions": {
-    "lib": ["deno.ns", "dom", "esnext"]
-  }
+    "tasks": {
+        "dev": "deno run --watch --allow-net --allow-read --allow-write --allow-env main.ts",
+        "start": "deno run --allow-net --allow-read --allow-write --allow-env main.ts",
+        "test": "deno test --allow-net --allow-read --allow-write --allow-env tests/",
+        "gen:module": "deno run --allow-read --allow-write --allow-env scripts/gen-module.ts"
+    },
+    "imports": {
+        "@std/assert": "jsr:@std/assert@1",
+        "hono": "jsr:@hono/hono@4",
+        "zod": "npm:zod@^3",
+        "sequelize": "npm:sequelize@^6",
+        "mysql2": "npm:mysql2@^3"
+    },
+    "compilerOptions": {
+        "lib": ["deno.ns", "dom", "esnext"]
+    },
+    "fmt": {
+        "indentWidth": 4,
+        "useTabs": false
+    }
 }

@@ -48,13 +48,13 @@ deno task test
 
 ### 待办事项
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| GET | `/api/todos` | 待办列表（分页） |
-| GET | `/api/todos/:id` | 待办详情 |
-| POST | `/api/todos` | 创建待办 |
-| PUT | `/api/todos/:id` | 更新待办 |
-| DELETE | `/api/todos/:id` | 删除待办 |
+| 方法   | 路径             | 说明             |
+| ------ | ---------------- | ---------------- |
+| GET    | `/api/todos`     | 待办列表（分页） |
+| GET    | `/api/todos/:id` | 待办详情         |
+| POST   | `/api/todos`     | 创建待办         |
+| PUT    | `/api/todos/:id` | 更新待办         |
+| DELETE | `/api/todos/:id` | 删除待办         |
 
 ### 查询参数
 
@@ -81,22 +81,22 @@ curl -X PUT http://localhost:3000/api/todos/{id} \
 
 ```json
 {
-  "code": 200,
-  "message": "success",
-  "data": {},
-  "timestamp": "2026-06-13T14:00:00.000Z"
+    "code": 200,
+    "message": "success",
+    "data": {},
+    "timestamp": "2026-06-13T14:00:00.000Z"
 }
 ```
 
 ## 🛠 技术栈
 
-| 组件 | 用途 |
-|------|------|
-| Deno | 运行时 |
-| TypeScript | 开发语言 |
-| sql.js | SQLite 数据库引擎（WASM） |
-| Drizzle ORM | 类型安全的数据库查询 |
-| URLPattern | 路由匹配（Deno 原生） |
+| 组件        | 用途                      |
+| ----------- | ------------------------- |
+| Deno        | 运行时                    |
+| TypeScript  | 开发语言                  |
+| sql.js      | SQLite 数据库引擎（WASM） |
+| Drizzle ORM | 类型安全的数据库查询      |
+| URLPattern  | 路由匹配（Deno 原生）     |
 
 ## 🏗 路由风格
 
@@ -105,12 +105,68 @@ Controller 内声明路由，`app.ts` 一行注册：
 ```ts
 // src/controllers/todo_controller.ts
 export const routes = {
-  "GET /":     list,
-  "GET /:id":  get_by_id,
-  "POST /":    create,
-  "PUT /:id":  update,
-  "DELETE /:id": remove,
+    "GET /": list,
+    "GET /:id": get_by_id,
+    "POST /": create,
+    "PUT /:id": update,
+    "DELETE /:id": remove,
 };
 
 // src/app.ts
 register("/api/todos", todo_routes);
+```
+project/
+│
+├── deno.json
+│
+├── main.ts                # 项目入口
+│
+├── src/
+│   │
+│   ├── app.ts             # Hono实例
+│   │
+│   ├── config/
+│   │   └── constants.ts
+│   │
+│   ├── database/
+│   │   ├── mysql.ts
+│   │   ├── redis.ts
+│   │   └── index.ts
+│   │
+│   ├── middleware/
+│   │   ├── auth.ts
+│   │   ├── logger.ts
+│   │   ├── cors.ts
+│   │   └── error.ts
+│   │
+│   ├── modules/
+│   │   │
+│   │   ├── user/
+│   │   │   ├── controller.ts
+│   │   │   ├── service.ts
+│   │   │   ├── repository.ts
+│   │   │   ├── schema.ts
+│   │   │   ├── types.ts
+│   │   │   └── index.ts
+│   │   │
+│   │   ├── auth/
+│   │   │   ├── controller.ts
+│   │   │   ├── service.ts
+│   │   │   ├── repository.ts
+│   │   │   └── index.ts
+│   │   │
+│   ├── utils/
+│   │   ├── response.ts
+│   │   ├── crypto.ts
+│   │   ├── logger.ts
+│   │   └── helper.ts
+│   │
+│   └── types/
+│       └── global.d.ts
+│
+├── storage/
+│   ├── uploads/
+│   ├── temp/
+│   └── logs/
+│
+└── 
