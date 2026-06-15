@@ -1,172 +1,177 @@
-# orange-deno 🍊
+# 🍊 orange-deno-server
 
-轻量级 Deno HTTP 框架，自定义路由 + MVC 分层架构，基于 sql.js + Drizzle ORM。
+基于 **Deno + Hono** 的轻量级 Web 服务框架。支持自动路由注册、模块化 router+service 分层、数据库可开关状态、统一响应格式。
+
+## ✨ 功能特性
+
+- 🚀 **Deno 原生** — 基于 Deno 运行时，无需 Node.js
+- 🏗️ **Hono 框架** — 轻量、高性能的 Web 框架
+- 📦 **自动路由注册** — 新建模块目录即用，无需配置
+- 🔀 **Router + Service 分层** — 路由只处理 HTTP，业务逻辑在 service
+- 🗄️ **数据库可开关** — 支持 API 动态开启/关闭，配置项一行控制
+- 📋 **统一响应格式** — 标准化 `{ code, message, data, timestamp }`
+- 📝 **中文注释和日志** — 全部中文注释，日志带时间戳和 emoji
+- 🔄 **优雅关闭** — 信号监听，安全释放资源
 
 ## 📁 项目结构
 
 ```
-orange-deno/
-├── main.ts                    # 入口：初始化数据库 → 注册路由 → 启动服务
-├── deno.json                  # Deno 配置 & 任务
+orange-deno-server/
+├── main.ts                     # 应用入口
+├── deno.json                   # Deno 配置（任务与依赖）
+├── README.md
 ├── src/
-│   ├── app.ts                 # 路由注册（集中管理）
-│   ├── router.ts              # HTTP 路由器（支持 GET/POST/PUT/DELETE）
 │   ├── config/
-│   │   └── index.ts           # 配置（端口、数据库路径）
-│   ├── db/
-│   │   ├── connection.ts      # 数据库连接 & 自动建表
-│   │   └── schema.ts          # Drizzle ORM 表定义
-│   ├── controllers/           # 控制器（请求解析、响应封装）
-│   │   └── todo_controller.ts
-│   ├── services/              # 业务逻辑层
-│   │   └── todo_service.ts
-│   ├── models/                # 数据模型（数据库操作）
-│   │   └── todo_model.ts
-│   ├── types/
-│   │   └── index.ts           # TypeScript 类型定义
-│   └── utils/
-│       ├── response.ts        # 统一 JSON 响应格式
-│       └── uuid.ts            # UUID 生成 & 时间工具
-└── tests/
-    └── main_test.ts           # API 集成测试
+│   │   └── index.ts            # 应用配置（硬编码，无需环境变量）
+│   │
+│   ├── core/
+│   │   ├── app.ts              # Hono 应用初始化（中间件 + 路由注册）
+│   │   ├── errors.ts           # 自定义错误类
+│   │   ├── logger.ts           # 日志工具（带时间戳和级别）
+│   │   ├── module-loader.ts    # 模块路由自动扫描注册
+│   │   └── response.ts         # 统一响应格式工具
+│   │
+│   ├── database/
+│   │   └── client.ts           # 数据库客户端（开/关/状态查询）
+│   │
+│   └── modules/
+│       ├── user/
+│       │   ├── router.ts       # 用户路由
+│       │   └── service.ts      # 用户业务逻辑
+│       ├── auth/
+│       │   ├── router.ts       # 认证路由
+│       │   └── service.ts      # 认证业务逻辑（token 管理）
+│       └── system/
+│           ├── router.ts       # 系统管理路由
+│           └── service.ts      # 系统管理业务逻辑
 ```
 
 ## 🚀 快速开始
 
+### 环境要求
+
+- [Deno](https://deno.com/) >= 2.0
+
+### 安装与运行
+
 ```bash
-# 开发模式（热重载）
+# 1. 克隆项目
+git clone https://github.com/Orange-Git-Coder/orange-deno-server.git
+cd orange-deno-server
+
+# 2. 启动开发服务器（热重载）
 deno task dev
 
-# 生产模式
+# 3. 启动生产服务器
 deno task start
-
-# 运行测试
-deno task test
 ```
+
+服务默认运行在 `http://0.0.0.0:3000`
+
+### 配置说明
+
+所有配置在 `src/config/index.ts` 中直接修改，无需环境变量：
+
+```ts
+server: { port: 3000, host: "0.0.0.0" },
+database: {
+    enabled: false,  // 改为 true 开启数据库
+    host: "localhost",
+    port: 3306,
+    database: "orange_koa",
+    username: "root",
+    password: "123456",
+    logging: false,
+},
+app: { name: "orange-koa-server", env: "development", debug: true },
+```
+
+## 📦 自动路由注册
+
+新增模块无需修改任何配置文件，只需在 `src/modules/` 下创建目录：
+
+```
+src/modules/
+└── order/              ← 创建新模块
+    ├── router.ts       ← export default new Hono()
+    └── service.ts      ← 业务逻辑
+```
+
+启动时自动扫描并注册到 `/api/order`，日志输出：`✅ 自动注册模块路由: /api/order`
 
 ## 📡 API 接口
 
-### 待办事项
+### 健康检查
 
-| 方法   | 路径             | 说明             |
-| ------ | ---------------- | ---------------- |
-| GET    | `/api/todos`     | 待办列表（分页） |
-| GET    | `/api/todos/:id` | 待办详情         |
-| POST   | `/api/todos`     | 创建待办         |
-| PUT    | `/api/todos/:id` | 更新待办         |
-| DELETE | `/api/todos/:id` | 删除待办         |
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/health` | 服务健康检查（含数据库连接状态） |
+| GET | `/db/status` | 数据库连接状态 |
 
-### 查询参数
+### 用户模块 `/api/users`
 
-`GET /api/todos?page=1&page_size=10`
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/api/users` | 获取用户列表 |
+| GET | `/api/users/:id` | 获取单个用户 |
+| POST | `/api/users` | 创建新用户 |
+| PUT | `/api/users/:id` | 更新用户信息 |
+| DELETE | `/api/users/:id` | 删除用户 |
 
-### 请求示例
+### 认证模块 `/api/auth`
 
-```bash
-# 查询列表
-curl http://localhost:3000/api/todos
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| POST | `/api/auth/login` | 用户登录，返回 token |
+| POST | `/api/auth/logout` | 用户登出 |
+| GET | `/api/auth/verify?token=xxx` | 验证 token 有效性 |
 
-# 创建待办
-curl -X POST http://localhost:3000/api/todos \
-  -H "Content-Type: application/json" \
-  -d '{"title": "学习 Deno"}'
+### 系统管理 `/api/system`
 
-# 更新待办
-curl -X PUT http://localhost:3000/api/todos/{id} \
-  -H "Content-Type: application/json" \
-  -d '{"title": "学习 Deno 路由", "completed": true}'
-```
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/api/system/info` | 系统信息（Deno 版本、内存、数据库状态） |
+| GET | `/api/system/db/status` | 查询数据库连接状态 |
+| POST | `/api/system/db/open` | **开启**数据库连接 |
+| POST | `/api/system/db/close` | **关闭**数据库连接 |
 
-## 📝 统一响应格式
+### 统一响应格式
 
 ```json
 {
-    "code": 200,
-    "message": "success",
-    "data": {},
-    "timestamp": "2026-06-13T14:00:00.000Z"
+  "code": 0,
+  "message": "操作成功",
+  "data": {},
+  "timestamp": "2026-06-15T12:00:00.000Z"
 }
 ```
 
-## 🛠 技术栈
+- `code: 0` 成功，非 0 失败
+- `data` 为返回数据，失败时为 `null`
 
-| 组件        | 用途                      |
-| ----------- | ------------------------- |
-| Deno        | 运行时                    |
-| TypeScript  | 开发语言                  |
-| sql.js      | SQLite 数据库引擎（WASM） |
-| Drizzle ORM | 类型安全的数据库查询      |
-| URLPattern  | 路由匹配（Deno 原生）     |
+## 🗄️ 数据库管理
 
-## 🏗 路由风格
+| 状态 | 说明 |
+|------|------|
+| `DISCONNECTED` | 未连接/已关闭 |
+| `CONNECTING` | 连接中 |
+| `CONNECTED` | 已连接 |
+| `ERROR` | 连接失败 |
 
-Controller 内声明路由，`app.ts` 一行注册：
+- 配置 `database.enabled = false` 跳过数据库
+- 运行时通过 API 动态开关：`POST /api/system/db/open` / `POST /api/system/db/close`
+- 启动失败不阻止服务运行
 
-```ts
-// src/controllers/todo_controller.ts
-export const routes = {
-    "GET /": list,
-    "GET /:id": get_by_id,
-    "POST /": create,
-    "PUT /:id": update,
-    "DELETE /:id": remove,
-};
+## 🛠️ 技术栈
 
-// src/app.ts
-register("/api/todos", todo_routes);
-```
-project/
-│
-├── deno.json
-│
-├── main.ts                # 项目入口
-│
-├── src/
-│   │
-│   ├── app.ts             # Hono实例
-│   │
-│   ├── config/
-│   │   └── constants.ts
-│   │
-│   ├── database/
-│   │   ├── mysql.ts
-│   │   ├── redis.ts
-│   │   └── index.ts
-│   │
-│   ├── middleware/
-│   │   ├── auth.ts
-│   │   ├── logger.ts
-│   │   ├── cors.ts
-│   │   └── error.ts
-│   │
-│   ├── modules/
-│   │   │
-│   │   ├── user/
-│   │   │   ├── controller.ts
-│   │   │   ├── service.ts
-│   │   │   ├── repository.ts
-│   │   │   ├── schema.ts
-│   │   │   ├── types.ts
-│   │   │   └── index.ts
-│   │   │
-│   │   ├── auth/
-│   │   │   ├── controller.ts
-│   │   │   ├── service.ts
-│   │   │   ├── repository.ts
-│   │   │   └── index.ts
-│   │   │
-│   ├── utils/
-│   │   ├── response.ts
-│   │   ├── crypto.ts
-│   │   ├── logger.ts
-│   │   └── helper.ts
-│   │
-│   └── types/
-│       └── global.d.ts
-│
-├── storage/
-│   ├── uploads/
-│   ├── temp/
-│   └── logs/
-│
-└── 
+| 类别 | 技术 |
+|------|------|
+| 运行时 | Deno |
+| Web 框架 | Hono |
+| ORM | Sequelize |
+| 数据库 | MySQL (mysql2) |
+| 校验 | Zod |
+
+## 📄 许可证
+
+MIT License

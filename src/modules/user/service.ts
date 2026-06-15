@@ -1,40 +1,108 @@
-// ============================================================
-// 用户模块 - 业务逻辑层
-// ============================================================
-import * as repo from "./repository.ts";
-import { NotFoundError, ConflictError } from "../../middleware/error.ts";
-import { now } from "../../middleware/helper.ts";
-import type { User, CreateUserBody, UpdateUserBody } from "./types.ts";
+/**
+ * 用户模块服务层
+ * 处理用户相关的业务逻辑
+ */
 
-export async function list(): Promise<User[]> {
-    return repo.findAll();
+import { logger } from "../../core/logger.ts";
+
+/** 用户数据类型 */
+export interface User {
+    id: number;
+    username: string;
+    email: string;
+    role: string;
 }
 
-export async function detail(id: number): Promise<User> {
-    const u = await repo.findById(id);
-    if (!u) throw new NotFoundError(`用户 ${id} 不存在`);
-    return u;
-}
+/** 模拟用户数据 */
+const mockUsers: User[] = [
+    { id: 1, username: "admin", email: "admin@example.com", role: "管理员" },
+    { id: 2, username: "user1", email: "user1@example.com", role: "普通用户" },
+    { id: 3, username: "user2", email: "user2@example.com", role: "普通用户" },
+];
 
-export async function create(input: CreateUserBody): Promise<User> {
-    if (await repo.findByEmail(input.email)) {
-        throw new ConflictError(`邮箱 "${input.email}" 已被注册`);
+/** 用于自增 ID */
+let nextId = 4;
+
+/**
+ * 获取所有用户
+ * @returns 用户列表
+ */
+const getAllUsers = (): User[] => {
+    logger.info("📋 获取用户列表");
+    return [...mockUsers];
+};
+
+/**
+ * 根据 ID 获取单个用户
+ * @param id - 用户ID
+ * @returns 用户对象，不存在返回 null
+ */
+const getUserById = (id: number): User | null => {
+    logger.info(`🔍 查询用户 ID: ${id}`);
+    const user = mockUsers.find((u) => u.id === id);
+    if (!user) {
+        logger.warn(`⚠️ 用户不存在: ID=${id}`);
+        return null;
     }
-    return repo.create(input);
-}
+    return user;
+};
 
-export async function update(id: number, input: UpdateUserBody): Promise<User> {
-    await detail(id);
+/**
+ * 创建新用户
+ * @param data - 用户数据
+ * @returns 创建的用户对象
+ */
+const createUser = (data: Partial<User>): User => {
+    logger.info("📝 创建新用户", data);
+    const newUser: User = {
+        id: nextId++,
+        username: data.username || "新用户",
+        email: data.email || "",
+        role: data.role || "普通用户",
+    };
+    mockUsers.push(newUser);
+    return newUser;
+};
 
-    if (input.email) {
-        const dup = await repo.findByEmail(input.email);
-        if (dup && dup.id !== id) throw new ConflictError(`邮箱 "${input.email}" 已被使用`);
+/**
+ * 更新用户信息
+ * @param id - 用户ID
+ * @param data - 要更新的字段
+ * @returns 更新后的用户，不存在返回 null
+ */
+const updateUser = (id: number, data: Partial<User>): User | null => {
+    logger.info(`✏️ 更新用户 ID: ${id}`);
+    const user = mockUsers.find((u) => u.id === id);
+    if (!user) {
+        logger.warn(`⚠️ 用户不存在: ID=${id}`);
+        return null;
     }
+    if (data.username) user.username = data.username;
+    if (data.email) user.email = data.email;
+    if (data.role) user.role = data.role;
+    return user;
+};
 
-    return (await repo.update(id, { ...input, updatedAt: now() }))!;
-}
+/**
+ * 删除用户
+ * @param id - 用户ID
+ * @returns 删除成功返回 true，用户不存在返回 false
+ */
+const deleteUser = (id: number): boolean => {
+    logger.info(`🗑️ 删除用户 ID: ${id}`);
+    const index = mockUsers.findIndex((u) => u.id === id);
+    if (index === -1) {
+        logger.warn(`⚠️ 用户不存在: ID=${id}`);
+        return false;
+    }
+    mockUsers.splice(index, 1);
+    return true;
+};
 
-export async function remove(id: number): Promise<void> {
-    await detail(id);
-    await repo.remove(id);
-}
+export const userService = {
+    getAllUsers,
+    getUserById,
+    createUser,
+    updateUser,
+    deleteUser,
+};

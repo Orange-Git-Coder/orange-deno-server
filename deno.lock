@@ -2,8 +2,6 @@
   "version": "5",
   "specifiers": {
     "jsr:@hono/hono@4": "4.12.24",
-    "jsr:@std/assert@1": "1.0.19",
-    "jsr:@std/internal@^1.0.12": "1.0.14",
     "npm:mysql2@3": "3.22.5_@types+node@25.9.3",
     "npm:sequelize@6": "6.37.8",
     "npm:zod@3": "3.25.76"
@@ -11,15 +9,6 @@
   "jsr": {
     "@hono/hono@4.12.24": {
       "integrity": "a74a40f06ae6704ddd0e8e576f6da9d34666c3e1e0f5412a2c1ff800ffd092f4"
-    },
-    "@std/assert@1.0.19": {
-      "integrity": "eaada96ee120cb980bc47e040f82814d786fe8162ecc53c91d8df60b8755991e",
-      "dependencies": [
-        "jsr:@std/internal"
-      ]
-    },
-    "@std/internal@1.0.14": {
-      "integrity": "291516b3d4c35024d6ffbc0a9df5bf4c64116e05b50012cf846710152d2ffdf7"
     }
   },
   "npm": {

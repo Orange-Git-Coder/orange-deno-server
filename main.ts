@@ -1,19 +1,48 @@
-// ============================================================
-// 应用入口
-// ============================================================
-import { initDatabase, gracefulShutdown } from "./src/database/index.ts";
-import { createApp } from "./src/app.ts";
-import { config } from "./src/config/constants.ts";
+/**
+ * orange-deno-server 应用入口
+ * 基于 Deno + Hono 的 Web 服务框架
+ */
 
-await initDatabase();
-console.log("💾 数据库初始化完成");
+import { logger } from "./src/core/logger.ts";
+import { printConfig } from "./src/config/index.ts";
+import { init } from "./src/core/app.ts";
 
-const app = createApp(config);
-console.log(`🚀 服务已启动: http://localhost:${config.port}`);
+/**
+ * 应用启动函数
+ * 打印横幅、配置信息，然后初始化并启动服务
+ */
+const bootstrap = async (): Promise<void> => {
+  // ============ 打印启动横幅 ============
+  console.log("");
+  console.log("╔══════════════════════════════════════════╗");
+  console.log("║       🍊 orange-deno-server              ║");
+  console.log("║       Deno + Hono Web 服务框架            ║");
+  console.log("╚══════════════════════════════════════════╝");
+  console.log("");
 
-const ac = new AbortController();
-Deno.addSignalListener("SIGINT", () => ac.abort());
-Deno.addSignalListener("SIGTERM", () => ac.abort());
+  // ============ 打印配置信息 ============
+  printConfig();
+  console.log("");
 
-Deno.serve({ port: config.port, signal: ac.signal }, app.fetch);
-await gracefulShutdown();
+  // ============ 启动应用 ============
+  logger.info("🚀 正在启动应用服务...");
+  await init();
+
+  // ============ 优雅关闭处理 ============
+  const gracefulShutdown = async (): Promise<void> => {
+    logger.info("🛑 收到退出信号，正在优雅关闭...");
+    const { dbClient } = await import("./src/database/client.ts");
+    if (dbClient.isConnected()) {
+      await dbClient.close();
+    }
+    logger.info("👋 应用已安全退出");
+    Deno.exit(0);
+  };
+
+  // 监听退出信号
+  Deno.addSignalListener("SIGINT", gracefulShutdown);
+  Deno.addSignalListener("SIGTERM", gracefulShutdown);
+};
+
+// ============ 启动 ============
+bootstrap();
