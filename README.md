@@ -1,49 +1,60 @@
 # 🍊 orange-deno-server
 
-基于 **Deno + Hono** 的轻量级 Web 服务框架。支持自动路由注册、模块化 router+service 分层、数据库可开关状态、统一响应格式。
+基于 **Deno + Hono** 的轻量级 Web 服务框架。支持自动路由注册、模块化 router+service 分层、MySQL + Sequelize ORM、JWT 鉴权、分页查询、Zod 参数校验、统一响应格式。
 
 ## ✨ 功能特性
 
 - 🚀 **Deno 原生** — 基于 Deno 运行时，无需 Node.js
 - 🏗️ **Hono 框架** — 轻量、高性能的 Web 框架
-- 📦 **自动路由注册** — 新建模块目录即用，无需配置
+- 📦 **自动路由注册** — 新建模块目录即用，无需手动配置路由
 - 🔀 **Router + Service 分层** — 路由只处理 HTTP，业务逻辑在 service
-- 🗄️ **数据库可开关** — 支持 API 动态开启/关闭，配置项一行控制
+- 🗄️ **Sequelize ORM** — MySQL 数据库支持，Model 定义集中在 `database/models/`
+- 🔐 **JWT 鉴权** — 基于 jose 的 Token 签发与验证中间件
+- ✅ **Zod 校验** — 请求参数类型安全校验
+- 📄 **分页查询** — 内置分页支持，统一返回格式
 - 📋 **统一响应格式** — 标准化 `{ code, message, data, timestamp }`
 - 📝 **中文注释和日志** — 全部中文注释，日志带时间戳和 emoji
-- 🔄 **优雅关闭** — 信号监听，安全释放资源
+- 🔄 **优雅关闭** — 信号监听，安全释放数据库连接
 
 ## 📁 项目结构
 
 ```
 orange-deno-server/
 ├── main.ts                     # 应用入口
-├── deno.json                   # Deno 配置（任务与依赖）
+├── deno.json                   # Deno 配置（任务、依赖、格式化）
 ├── README.md
-├── src/
-│   ├── config/
-│   │   └── index.ts            # 应用配置（硬编码，无需环境变量）
-│   │
-│   ├── core/
-│   │   ├── app.ts              # Hono 应用初始化（中间件 + 路由注册）
-│   │   ├── errors.ts           # 自定义错误类
-│   │   ├── logger.ts           # 日志工具（带时间戳和级别）
-│   │   ├── module-loader.ts    # 模块路由自动扫描注册
-│   │   └── response.ts         # 统一响应格式工具
-│   │
-│   ├── database/
-│   │   └── client.ts           # 数据库客户端（开/关/状态查询）
-│   │
-│   └── modules/
-│       ├── user/
-│       │   ├── router.ts       # 用户路由
-│       │   └── service.ts      # 用户业务逻辑
-│       ├── auth/
-│       │   ├── router.ts       # 认证路由
-│       │   └── service.ts      # 认证业务逻辑（token 管理）
-│       └── system/
-│           ├── router.ts       # 系统管理路由
-│           └── service.ts      # 系统管理业务逻辑
+└── src/
+    ├── config/
+    │   └── index.ts            # 应用配置（硬编码，无需环境变量）
+    │
+    ├── core/
+    │   ├── app.ts              # Hono 应用初始化（中间件 + 路由注册）
+    │   └── module-loader.ts    # 模块路由自动扫描注册
+    │
+    ├── database/
+    │   ├── client.ts           # 数据库客户端（连接/关闭/状态）
+    │   ├── models.ts           # Model Barrel 入口（统一 re-export）
+    │   └── models/
+    │       └── user.ts         # User 模型定义
+    │
+    ├── middleware/
+    │   └── auth.ts             # JWT 鉴权中间件 + signJwt / verifyJwt
+    │
+    ├── utils/
+    │   ├── errors.ts           # 自定义错误类
+    │   ├── logger.ts           # 日志工具（带时间戳和级别）
+    │   └── response.ts         # 统一响应格式工具
+    │
+    └── modules/
+        ├── user/
+        │   ├── router.ts       # 用户路由（JWT 鉴权）
+        │   └── service.ts      # 用户业务逻辑（CRUD + 分页）
+        ├── auth/
+        │   ├── router.ts       # 认证路由（login / register / logout / verify）
+        │   └── service.ts      # 认证业务逻辑（bcrypt + JWT）
+        └── system/
+            ├── router.ts       # 系统管理路由
+            └── service.ts      # 系统管理业务逻辑
 ```
 
 ## 🚀 快速开始
@@ -51,6 +62,7 @@ orange-deno-server/
 ### 环境要求
 
 - [Deno](https://deno.com/) >= 2.0
+- MySQL 8.0+（可选，可配置关闭）
 
 ### 安装与运行
 
@@ -64,6 +76,9 @@ deno task dev
 
 # 3. 启动生产服务器
 deno task start
+
+# 4. 打包为独立可执行文件
+deno task build
 ```
 
 服务默认运行在 `http://0.0.0.0:3000`
@@ -73,31 +88,57 @@ deno task start
 所有配置在 `src/config/index.ts` 中直接修改，无需环境变量：
 
 ```ts
-server: { port: 3000, host: "0.0.0.0" },
+server: { port: 3000, host: "0.0.0.0", apiPrefix: "/api" },
 database: {
-    enabled: false,  // 改为 true 开启数据库
+    enabled: true,    // false 则跳过数据库连接
     host: "localhost",
     port: 3306,
-    database: "orange_koa",
+    database: "orange_deno",
     username: "root",
     password: "123456",
-    logging: false,
+    logging: false,   // true 则打印 SQL 日志
 },
-app: { name: "orange-koa-server", env: "development", debug: true },
+jwt: { secret: "your-secret-key", expiresIn: 7200 },
+app: { name: "orange-deno-server", env: "development", debug: true },
 ```
 
-## 📦 自动路由注册
+## 📦 Deno Tasks
+
+| 命令 | 说明 |
+|------|------|
+| `deno task dev` | 开发模式（--watch 热重载） |
+| `deno task start` | 生产模式 |
+| `deno task build` | 编译为独立可执行文件 → `dist/orange-server` |
+| `deno task test` | 运行测试 |
+
+## 📦 新增模块
 
 新增模块无需修改任何配置文件，只需在 `src/modules/` 下创建目录：
 
 ```
 src/modules/
-└── order/              ← 创建新模块
+└── article/            ← 创建新模块
     ├── router.ts       ← export default new Hono()
     └── service.ts      ← 业务逻辑
 ```
 
-启动时自动扫描并注册到 `/api/order`，日志输出：`✅ 自动注册模块路由: /api/order`
+如需数据库表，在 `src/database/models/` 下新建 Model 文件，并在 `src/database/models.ts` 中追加 import + re-export + init 注册：
+
+```ts
+// ① src/database/models/article.ts — 定义 Model + init 函数
+export class ArticleModel extends Model<...> { ... }
+export const initArticleModel = (sequelize: Sequelize): void => { ... }
+
+// ② src/database/models.ts — 追加 3 行
+import { initArticleModel } from "./models/article.ts";
+export { ArticleModel } from "./models/article.ts";
+// modelInitializers 数组追加: (s) => initArticleModel(s),
+
+// ③ 业务模块从统一入口导入
+import { ArticleModel } from "../../database/models.ts";
+```
+
+启动时自动扫描并注册到 `/api/article`，日志输出：`✅ 自动注册模块路由: /api/article`
 
 ## 📡 API 接口
 
@@ -108,23 +149,26 @@ src/modules/
 | GET | `/health` | 服务健康检查（含数据库连接状态） |
 | GET | `/db/status` | 数据库连接状态 |
 
-### 用户模块 `/api/users`
+### 用户模块 `/api/user`
+
+> 所有接口需要 JWT 鉴权（Header: `Authorization: Bearer <token>`）
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/api/users` | 获取用户列表 |
-| GET | `/api/users/:id` | 获取单个用户 |
-| POST | `/api/users` | 创建新用户 |
-| PUT | `/api/users/:id` | 更新用户信息 |
-| DELETE | `/api/users/:id` | 删除用户 |
+| GET | `/api/user?page=1&pageSize=10` | 分页获取用户列表 |
+| GET | `/api/user/:id` | 获取单个用户 |
+| POST | `/api/user` | 创建新用户 |
+| PUT | `/api/user/:id` | 更新用户信息 |
+| DELETE | `/api/user/:id` | 删除用户 |
 
 ### 认证模块 `/api/auth`
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| POST | `/api/auth/login` | 用户登录，返回 token |
+| POST | `/api/auth/register` | 用户注册 |
+| POST | `/api/auth/login` | 用户登录，返回 JWT Token |
 | POST | `/api/auth/logout` | 用户登出 |
-| GET | `/api/auth/verify?token=xxx` | 验证 token 有效性 |
+| GET | `/api/auth/verify?token=xxx` | 验证 Token 有效性 |
 
 ### 系统管理 `/api/system`
 
@@ -142,12 +186,29 @@ src/modules/
   "code": 0,
   "message": "操作成功",
   "data": {},
-  "timestamp": "2026-06-15T12:00:00.000Z"
+  "timestamp": "2026-06-16T12:00:00.000Z"
 }
 ```
 
 - `code: 0` 成功，非 0 失败
 - `data` 为返回数据，失败时为 `null`
+
+### 分页响应格式
+
+```json
+{
+  "code": 0,
+  "message": "查询成功",
+  "data": {
+    "list": [...],
+    "total": 100,
+    "page": 1,
+    "pageSize": 10,
+    "totalPages": 10
+  },
+  "timestamp": "..."
+}
+```
 
 ## 🗄️ 数据库管理
 
@@ -158,7 +219,8 @@ src/modules/
 | `CONNECTED` | 已连接 |
 | `ERROR` | 连接失败 |
 
-- 配置 `database.enabled = false` 跳过数据库
+- 配置 `database.enabled = false` 跳过数据库连接
+- 开发环境自动使用 `alter` 模式同步表结构
 - 运行时通过 API 动态开关：`POST /api/system/db/open` / `POST /api/system/db/close`
 - 启动失败不阻止服务运行
 
@@ -170,6 +232,8 @@ src/modules/
 | Web 框架 | Hono |
 | ORM | Sequelize |
 | 数据库 | MySQL (mysql2) |
+| 鉴权 | jose (JWT) |
+| 密码哈希 | bcryptjs |
 | 校验 | Zod |
 
 ## 📄 许可证

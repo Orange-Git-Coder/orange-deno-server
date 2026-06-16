@@ -1,6 +1,6 @@
 /**
  * 应用配置模块
- * 个人项目，直接硬编码配置，无需环境变量
+ * 个人项目，直接硬编码配置
  */
 
 /**
@@ -13,12 +13,14 @@ export const config = {
         port: 3000,
         /** 服务主机地址 */
         host: "0.0.0.0",
+        /** API 路由前缀 */
+        apiPrefix: "/api",
     },
 
     /** 数据库配置 */
     database: {
         /** 是否启用数据库 */
-        enabled: false,
+        enabled: true,
         /** 数据库主机 */
         host: "localhost",
         /** 数据库端口 */
@@ -28,19 +30,33 @@ export const config = {
         /** 数据库用户 */
         username: "root",
         /** 数据库密码 */
-        password: "123456",
+        password: "ServBay.dev",
         /** 是否启用日志 */
         logging: false,
+    },
+
+    /** JWT 配置 */
+    jwt: {
+        /** 签名密钥 */
+        secret: "orange-deno-jwt-secret-key",
+        /** Token 有效期（秒），默认 2 小时 */
+        expiresIn: 7200,
     },
 
     /** 应用配置 */
     app: {
         /** 应用名称 */
         name: "orange-deno-server",
-        /** 运行环境 */
-        env: "development",
+        /** 运行环境: development | production */
+        env: "development" as "development" | "production",
         /** 是否开启调试模式 */
         debug: true,
+    },
+
+    /** CORS 配置 */
+    cors: {
+        /** 允许的源，* 表示允许所有 */
+        origin: "*",
     },
 } as const;
 
@@ -51,8 +67,10 @@ export const printConfig = (): void => {
     console.log(`  运行环境: ${config.app.env}`);
     console.log(`  调试模式: ${config.app.debug ? "开启" : "关闭"}`);
     console.log(`  服务地址: ${config.server.host}:${config.server.port}`);
+    console.log(`  API 前缀: ${config.server.apiPrefix}`);
     console.log(
         `  数据库地址: ${config.database.host}:${config.database.port}/${config.database.database}`
     );
     console.log(`  数据库启用: ${config.database.enabled ? "是" : "否"}`);
+    console.log(`  CORS 源:   ${config.cors.origin}`);
 };
