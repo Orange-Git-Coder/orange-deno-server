@@ -205,7 +205,7 @@ deno task gen:module product --fields "name:string:required,price:float,descript
 
 ### 方式二：手动创建
 
-在 `src/modules/` 下创建 `article/router.ts` + `controller.ts` + `service.ts`，启动自动扫描注册到 `/api/v1/article`。
+在 `src/modules/` 下创建 `<module>/router.ts` + `controller.ts` + `service.ts`，启动自动扫描注册到 `/api/v1/<module>`。同时在 `src/modules/index.ts` 中追加静态注册条目以支持 `deno compile` 打包。
 
 ---
 

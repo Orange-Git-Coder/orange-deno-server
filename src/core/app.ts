@@ -69,24 +69,25 @@ const createApp = (): Hono => {
 
   // 统一错误处理
   app.onError((err, c) => {
-    logger.error(`请求处理异常: ${err.message}`);
+    logger.error(`请求处理异常`, err instanceof Error ? err.message : String(err));
 
     if (err instanceof AppError) {
+      return c.json(err.toJSON(), err.statusCode as never);
+    }
+
+    // Zod 校验错误
+    if (err instanceof Error && err.name === "ZodError") {
       return c.json(
-        {
-          code: err.errorCode,
-          message: err.message,
-          data: null,
-          timestamp: new Date().toISOString(),
-        },
-        err.statusCode as never,
+        { code: 400, message: `参数校验失败: ${err.message}`, data: null, timestamp: new Date().toISOString() },
+        400 as never,
       );
     }
 
+    // 未知错误
     return c.json(
       {
         code: 500,
-        message: `服务器内部错误: ${err.message}`,
+        message: config.app.debug ? `服务器内部错误: ${err instanceof Error ? err.message : String(err)}` : "服务器内部错误，请稍后重试",
         data: null,
         timestamp: new Date().toISOString(),
       },

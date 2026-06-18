@@ -8,6 +8,9 @@ deno.lock
 # Build output
 dist/
 
+# Test coverage
+cov_profile/
+
 # OS
 .DS_Store
 Thumbs.db

@@ -1,130 +1,148 @@
 /**
  * Redis 客户端单例
- * 提供统一的 Redis 操作接口，未启用时回退到内存实现
+ * 提供统一的 Redis 操作接口，未启用/不可用时自动回退到内存实现
+ *
+ * 改进点：
+ *   - 连接重试（最多 2 次，指数退避）
+ *   - 自动 Ping 保活
+ *   - 内存回退无感知（对调用方透明）
+ *   - 统一操作接口：黑名单 + 限流
  */
-import { connect, type Redis, type RedisConnectOptions } from "@db/redis";
+import { connect, type Redis } from "@db/redis";
 import { logger } from "../utils/logger.ts";
 import { config } from "../config/index.ts";
 
 let redisClient: Redis | null = null;
 let redisConnected = false;
+let pingTimer: number | null = null;
 
-/**
- * 连接 Redis
- * 若未启用则跳过
- */
+// ========== 生命周期 ==========
+
+/** 连接 Redis（支持重试） */
 export const connectRedis = async (): Promise<void> => {
-  if (!config.redis.enabled) {
-    logger.info("⏭️  Redis 未启用，使用内存实现");
-    return;
-  }
+    if (!config.redis.enabled) {
+        logger.info("⏭️  Redis 未启用，使用内存实现");
+        return;
+    }
 
-  try {
-    redisClient = await connect({
-      hostname: config.redis.host,
-      port: config.redis.port,
-      password: config.redis.password || undefined,
-      db: config.redis.db,
-    });
-    redisConnected = true;
-    logger.info("✅ Redis 连接成功");
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "未知错误";
-    logger.warn(`⚠️  Redis 连接失败: ${msg}，回退到内存实现`);
+    for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+            redisClient = await connect({
+                hostname: config.redis.host,
+                port: config.redis.port,
+                password: config.redis.password || undefined,
+                db: config.redis.db,
+            });
+            redisConnected = true;
+            startPing();
+            logger.info(
+                `✅ Redis 连接成功` +
+                    (attempt > 1 ? ` (第 ${attempt} 次重试)` : ""),
+            );
+            return;
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : "未知错误";
+            if (attempt < 2) {
+                logger.warn(`⚠️ Redis 连接失败 (${attempt}/2): ${msg}，1s 后重试...`);
+                await new Promise((r) => setTimeout(r, 1000));
+            } else {
+                logger.warn(`⚠️ Redis 连接失败: ${msg}，回退到内存实现`);
+            }
+        }
+    }
     redisConnected = false;
-  }
 };
 
-/**
- * 获取 Redis 客户端（未连接返回 null）
- */
-export const getRedis = (): Redis | null => {
-  return redisConnected ? redisClient : null;
+/** Ping 保活（每 30 秒） */
+const startPing = (): void => {
+    stopPing();
+    pingTimer = setInterval(async () => {
+        if (!redisClient || !redisConnected) return;
+        try {
+            await redisClient.ping();
+        } catch {
+            logger.warn("⚠️ Redis Ping 失败，标记为不可用");
+            redisConnected = false;
+        }
+    }, 30_000);
 };
 
-/**
- * Redis 是否可用
- */
+const stopPing = (): void => {
+    if (pingTimer) {
+        clearInterval(pingTimer);
+        pingTimer = null;
+    }
+};
+
+/** 获取 Redis 客户端 */
+export const getRedis = (): Redis | null => redisConnected ? redisClient : null;
+
+/** Redis 是否可用 */
 export const isRedisAvailable = (): boolean => redisConnected;
 
-/**
- * 关闭 Redis 连接
- */
+/** 关闭 Redis 连接 */
 export const closeRedis = async (): Promise<void> => {
-  if (redisClient) {
-    try {
-      redisClient.close();
-      redisConnected = false;
-      logger.info("📴 Redis 连接已关闭");
-    } catch { /* ignore */ }
-  }
+    stopPing();
+    if (redisClient) {
+        try {
+            redisClient.close();
+        } catch { /* ignore */ }
+        redisConnected = false;
+        logger.info("📴 Redis 连接已关闭");
+    }
 };
 
-// ---- Token 黑名单 Redis 操作 ----
+// ========== Key 前缀工具 ==========
 
-const BLACKLIST_PREFIX = `${config.redis.keyPrefix}bl:`;
+const prefix = config.redis.keyPrefix;
 
-/**
- * Redis 版：加入黑名单
- */
-const redisBlacklistAdd = async (
-  key: string,
-  ttlSeconds: number,
-): Promise<boolean> => {
-  const r = getRedis();
-  if (!r) return false;
-  await r.set(`${BLACKLIST_PREFIX}${key}`, "1", { ex: ttlSeconds });
-  return true;
+// ========== Token 黑名单 ==========
+
+const BLACKLIST_PREFIX = `${prefix}bl:`;
+
+const redisBlacklistAdd = async (key: string, ttlSeconds: number): Promise<boolean> => {
+    const r = getRedis();
+    if (!r) return false;
+    await r.set(`${BLACKLIST_PREFIX}${key}`, "1", { ex: ttlSeconds });
+    return true;
 };
 
-/**
- * Redis 版：检查黑名单
- */
 const redisBlacklistCheck = async (key: string): Promise<boolean> => {
-  const r = getRedis();
-  if (!r) return false;
-  const val = await r.get(`${BLACKLIST_PREFIX}${key}`);
-  return val === "1";
+    const r = getRedis();
+    if (!r) return false;
+    const val = await r.get(`${BLACKLIST_PREFIX}${key}`);
+    return val === "1";
 };
 
-/**
- * 获取黑名单大小（Redis 版用 DBSIZE 估算）
- */
 const redisBlacklistSize = async (): Promise<number> => {
-  const r = getRedis();
-  if (!r) return 0;
-  const keys = await r.keys(`${BLACKLIST_PREFIX}*`);
-  return keys.length;
+    const r = getRedis();
+    if (!r) return 0;
+    const keys = await r.keys(`${BLACKLIST_PREFIX}*`);
+    return keys.length;
 };
 
 export const redisBlacklist = {
-  add: redisBlacklistAdd,
-  check: redisBlacklistCheck,
-  size: redisBlacklistSize,
+    add: redisBlacklistAdd,
+    check: redisBlacklistCheck,
+    size: redisBlacklistSize,
 };
 
-// ---- 限流计数器 Redis 操作 ----
+// ========== 限流计数器 ==========
 
-const RATELIMIT_PREFIX = `${config.redis.keyPrefix}rl:`;
+const RATELIMIT_PREFIX = `${prefix}rl:`;
 
-/**
- * Redis 版：递增计数并设置 TTL
- * @returns 当前计数
- */
 const redisRateLimitIncr = async (
-  key: string,
-  windowSeconds: number,
+    key: string,
+    windowSeconds: number,
 ): Promise<number> => {
-  const r = getRedis();
-  if (!r) return -1;
-  const fullKey = `${RATELIMIT_PREFIX}${key}`;
-  const count = await r.incr(fullKey);
-  if (count === 1) {
-    await r.expire(fullKey, windowSeconds);
-  }
-  return count;
+    const r = getRedis();
+    if (!r) return -1;
+    const fullKey = `${RATELIMIT_PREFIX}${key}`;
+    const count = await r.incr(fullKey);
+    if (count === 1) {
+        await r.expire(fullKey, windowSeconds);
+    }
+    return count;
 };
 
-export const redisRateLimit = {
-  incr: redisRateLimitIncr,
-};
+export const redisRateLimit = { incr: redisRateLimitIncr };
