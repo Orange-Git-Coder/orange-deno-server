@@ -116,7 +116,7 @@ export const config = {
     /** Redis 配置 */
     redis: {
         /** 是否启用 Redis */
-        enabled: false,
+        enabled: true,
         /** Redis 主机 */
         host: "localhost",
         /** Redis 端口 */

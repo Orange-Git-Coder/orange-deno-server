@@ -128,3 +128,92 @@
 {"time":"2026-06-18T06:01:58.985Z","level":"info","message":"✅ 应用初始化完成","requestId":"-"}
 {"time":"2026-06-18T06:01:58.985Z","level":"info","message":"🚀 正在启动应用服务...","requestId":"-"}
 {"time":"2026-06-18T06:01:58.986Z","level":"info","message":"正在开启数据库连接...","requestId":"-"}
+{"time":"2026-06-18T06:03:14.352Z","level":"info","message":"🚀 正在初始化应用...","requestId":"-"}
+{"time":"2026-06-18T06:03:14.356Z","level":"info","message":"正在开启数据库连接...","requestId":"-"}
+{"time":"2026-06-18T06:03:14.353Z","level":"info","message":"✅ 应用初始化完成","requestId":"-"}
+{"time":"2026-06-18T06:03:14.356Z","level":"info","message":"🚀 正在启动应用服务...","requestId":"-"}
+{"time":"2026-06-18T06:03:14.496Z","level":"info","message":"✅ 数据库连接成功","requestId":"-"}
+{"time":"2026-06-18T06:03:14.496Z","level":"info","message":"🔧 正在同步数据库表结构...","requestId":"-"}
+{"time":"2026-06-18T06:03:14.501Z","level":"info","message":"✅ 所有模型已注册（共 1 个）","requestId":"-"}
+{"time":"2026-06-18T06:03:14.716Z","level":"info","message":"✅ 数据库表结构同步完成 (模式: alter)","requestId":"-"}
+{"time":"2026-06-18T06:03:14.717Z","level":"info","message":"⏭️  Redis 未启用，使用内存实现","requestId":"-"}
+{"time":"2026-06-18T06:03:14.717Z","level":"info","message":"🔍 正在扫描模块路由...","requestId":"-"}
+{"time":"2026-06-18T06:03:14.718Z","level":"info","message":"✅ 自动注册模块路由: /api/v1/auth","requestId":"-"}
+{"time":"2026-06-18T06:03:14.719Z","level":"info","message":"✅ 自动注册模块路由: /api/v1/system","requestId":"-"}
+{"time":"2026-06-18T06:03:14.719Z","level":"info","message":"✅ 自动注册模块路由: /api/v1/user","requestId":"-"}
+{"time":"2026-06-18T06:03:14.719Z","level":"info","message":"📦 共注册 3 个模块路由","requestId":"-"}
+{"time":"2026-06-18T06:03:14.722Z","level":"info","message":"🌐 服务器已启动: http://0.0.0.0:3000","requestId":"-"}
+{"time":"2026-06-18T06:03:14.722Z","level":"info","message":"📋 健康检查: http://0.0.0.0:3000/health","requestId":"-"}
+{"time":"2026-06-18T06:03:32.211Z","level":"info","message":"🚀 正在初始化应用...","requestId":"-"}
+{"time":"2026-06-18T06:03:32.214Z","level":"info","message":"正在开启数据库连接...","requestId":"-"}
+{"time":"2026-06-18T06:03:32.212Z","level":"info","message":"✅ 应用初始化完成","requestId":"-"}
+{"time":"2026-06-18T06:03:32.214Z","level":"info","message":"🚀 正在启动应用服务...","requestId":"-"}
+{"time":"2026-06-18T06:03:32.373Z","level":"info","message":"✅ 数据库连接成功","requestId":"-"}
+{"time":"2026-06-18T06:03:32.373Z","level":"info","message":"🔧 正在同步数据库表结构...","requestId":"-"}
+{"time":"2026-06-18T06:03:32.377Z","level":"info","message":"✅ 所有模型已注册（共 1 个）","requestId":"-"}
+{"time":"2026-06-18T06:03:32.617Z","level":"info","message":"✅ 数据库表结构同步完成 (模式: alter)","requestId":"-"}
+{"time":"2026-06-18T06:03:32.637Z","level":"info","message":"✅ Redis 连接成功","requestId":"-"}
+{"time":"2026-06-18T06:03:32.637Z","level":"info","message":"🔍 正在扫描模块路由...","requestId":"-"}
+{"time":"2026-06-18T06:03:32.638Z","level":"info","message":"✅ 自动注册模块路由: /api/v1/auth","requestId":"-"}
+{"time":"2026-06-18T06:03:32.639Z","level":"info","message":"✅ 自动注册模块路由: /api/v1/system","requestId":"-"}
+{"time":"2026-06-18T06:03:32.639Z","level":"info","message":"✅ 自动注册模块路由: /api/v1/user","requestId":"-"}
+{"time":"2026-06-18T06:03:32.639Z","level":"info","message":"📦 共注册 3 个模块路由","requestId":"-"}
+{"time":"2026-06-18T06:03:32.644Z","level":"info","message":"🌐 服务器已启动: http://0.0.0.0:3000","requestId":"-"}
+{"time":"2026-06-18T06:03:32.644Z","level":"info","message":"📋 健康检查: http://0.0.0.0:3000/health","requestId":"-"}
+{"time":"2026-06-18T06:06:37.498Z","level":"info","message":"➡️  POST http://localhost:3000/api/v1/user","requestId":"-"}
+{"time":"2026-06-18T06:06:37.499Z","level":"warn","message":"401 未授权: 缺少 Authorization header","requestId":"-"}
+{"time":"2026-06-18T06:06:37.501Z","level":"info","message":"⬅️  POST http://localhost:3000/api/v1/user - 耗时 3ms","requestId":"-"}
+{"time":"2026-06-18T06:12:06.539Z","level":"info","message":"🚀 正在初始化应用...","requestId":"-"}
+{"time":"2026-06-18T06:12:06.543Z","level":"info","message":"正在开启数据库连接...","requestId":"-"}
+{"time":"2026-06-18T06:12:06.539Z","level":"info","message":"✅ 应用初始化完成","requestId":"-"}
+{"time":"2026-06-18T06:12:06.543Z","level":"info","message":"🚀 正在启动应用服务...","requestId":"-"}
+{"time":"2026-06-18T06:12:06.719Z","level":"info","message":"✅ 数据库连接成功","requestId":"-"}
+{"time":"2026-06-18T06:12:06.719Z","level":"info","message":"🔧 正在同步数据库表结构...","requestId":"-"}
+{"time":"2026-06-18T06:12:06.723Z","level":"info","message":"✅ 所有模型已注册（共 1 个）","requestId":"-"}
+{"time":"2026-06-18T06:12:06.940Z","level":"info","message":"✅ 数据库表结构同步完成 (模式: alter)","requestId":"-"}
+{"time":"2026-06-18T06:12:06.943Z","level":"info","message":"✅ Redis 连接成功","requestId":"-"}
+{"time":"2026-06-18T06:12:06.944Z","level":"info","message":"🔍 正在扫描模块路由...","requestId":"-"}
+{"time":"2026-06-18T06:12:06.945Z","level":"info","message":"✅ 自动注册模块路由: /api/v1/auth","requestId":"-"}
+{"time":"2026-06-18T06:12:06.946Z","level":"info","message":"✅ 自动注册模块路由: /api/v1/system","requestId":"-"}
+{"time":"2026-06-18T06:12:06.946Z","level":"info","message":"✅ 自动注册模块路由: /api/v1/user","requestId":"-"}
+{"time":"2026-06-18T06:12:06.946Z","level":"info","message":"📦 共注册 3 个模块路由","requestId":"-"}
+{"time":"2026-06-18T06:12:06.952Z","level":"info","message":"🌐 服务器已启动: http://0.0.0.0:3000","requestId":"-"}
+{"time":"2026-06-18T06:12:06.952Z","level":"info","message":"📋 健康检查: http://0.0.0.0:3000/health","requestId":"-"}
+{"time":"2026-06-18T06:13:31.689Z","level":"info","message":"➡️  POST http://localhost:3000/api/v1/auth/register","requestId":"-"}
+{"time":"2026-06-18T06:13:31.697Z","level":"info","message":"📝 创建新用户 {\"username\":\"john\",\"email\":\"john@example.com\"}","requestId":"-"}
+{"time":"2026-06-18T06:13:31.893Z","level":"info","message":"✅ 新用户注册成功: john","requestId":"-"}
+{"time":"2026-06-18T06:13:31.899Z","level":"info","message":"⬅️  POST http://localhost:3000/api/v1/auth/register - 耗时 211ms","requestId":"-"}
+{"time":"2026-06-18T06:13:57.024Z","level":"info","message":"➡️  POST http://localhost:3000/api/v1/auth/register","requestId":"-"}
+{"time":"2026-06-18T06:13:57.028Z","level":"info","message":"📝 创建新用户 {\"username\":\"orange\",\"email\":\"john@example.com\"}","requestId":"-"}
+{"time":"2026-06-18T06:13:57.216Z","level":"info","message":"⬅️  POST http://localhost:3000/api/v1/auth/register - 耗时 214ms","requestId":"-"}
+{"time":"2026-06-18T06:14:08.780Z","level":"info","message":"➡️  POST http://localhost:3000/api/v1/auth/register","requestId":"-"}
+{"time":"2026-06-18T06:14:08.782Z","level":"info","message":"📝 创建新用户 {\"username\":\"orange\",\"email\":\"orange@example.com\"}","requestId":"-"}
+{"time":"2026-06-18T06:14:08.888Z","level":"info","message":"✅ 新用户注册成功: orange","requestId":"-"}
+{"time":"2026-06-18T06:14:08.891Z","level":"info","message":"⬅️  POST http://localhost:3000/api/v1/auth/register - 耗时 110ms","requestId":"-"}
+{"time":"2026-06-18T06:16:41.282Z","level":"info","message":"➡️  POST http://localhost:3000/api/v1/auth/login","requestId":"-"}
+{"time":"2026-06-18T06:16:41.286Z","level":"info","message":"🔑 用户登录请求: orange","requestId":"-"}
+{"time":"2026-06-18T06:16:41.450Z","level":"info","message":"✅ 用户 orange 登录成功","requestId":"-"}
+{"time":"2026-06-18T06:16:41.453Z","level":"info","message":"⬅️  POST http://localhost:3000/api/v1/auth/login - 耗时 171ms","requestId":"-"}
+{"time":"2026-06-18T06:18:50.012Z","level":"info","message":"➡️  GET http://localhost:3000/api/v1/user","requestId":"-"}
+{"time":"2026-06-18T06:18:50.013Z","level":"warn","message":"401 未授权: 缺少 Authorization header","requestId":"-"}
+{"time":"2026-06-18T06:18:50.015Z","level":"info","message":"⬅️  GET http://localhost:3000/api/v1/user - 耗时 2ms","requestId":"-"}
+{"time":"2026-06-18T06:19:01.737Z","level":"info","message":"➡️  POST http://localhost:3000/api/v1/auth/login","requestId":"-"}
+{"time":"2026-06-18T06:19:01.737Z","level":"info","message":"🔑 用户登录请求: orange","requestId":"-"}
+{"time":"2026-06-18T06:19:01.834Z","level":"info","message":"✅ 用户 orange 登录成功","requestId":"-"}
+{"time":"2026-06-18T06:19:01.836Z","level":"info","message":"⬅️  POST http://localhost:3000/api/v1/auth/login - 耗时 100ms","requestId":"-"}
+{"time":"2026-06-18T06:20:35.530Z","level":"info","message":"➡️  GET http://localhost:3000/api/v1/user","requestId":"-"}
+{"time":"2026-06-18T06:20:35.532Z","level":"warn","message":"401 未授权: 缺少 Authorization header","requestId":"-"}
+{"time":"2026-06-18T06:20:35.536Z","level":"info","message":"⬅️  GET http://localhost:3000/api/v1/user - 耗时 7ms","requestId":"-"}
+{"time":"2026-06-18T06:21:14.214Z","level":"info","message":"➡️  POST http://localhost:3000/api/v1/auth/login","requestId":"-"}
+{"time":"2026-06-18T06:21:14.214Z","level":"info","message":"🔑 用户登录请求: orange","requestId":"-"}
+{"time":"2026-06-18T06:21:14.343Z","level":"info","message":"✅ 用户 orange 登录成功","requestId":"-"}
+{"time":"2026-06-18T06:21:14.346Z","level":"info","message":"⬅️  POST http://localhost:3000/api/v1/auth/login - 耗时 132ms","requestId":"-"}
+{"time":"2026-06-18T06:22:07.203Z","level":"info","message":"➡️  GET http://localhost:3000/api/v1/user","requestId":"-"}
+{"time":"2026-06-18T06:22:07.214Z","level":"info","message":"📋 获取用户列表 page=1 pageSize=10","requestId":"-"}
+{"time":"2026-06-18T06:22:07.234Z","level":"info","message":"⬅️  GET http://localhost:3000/api/v1/user - 耗时 31ms","requestId":"-"}
+{"time":"2026-06-18T06:23:12.224Z","level":"info","message":"➡️  GET http://localhost:3000/api/v1/user","requestId":"-"}
+{"time":"2026-06-18T06:23:12.266Z","level":"info","message":"📋 获取用户列表 page=1 pageSize=10","requestId":"-"}
+{"time":"2026-06-18T06:23:12.296Z","level":"info","message":"⬅️  GET http://localhost:3000/api/v1/user - 耗时 74ms","requestId":"-"}
+{"time":"2026-06-18T06:26:05.159Z","level":"info","message":"➡️  GET http://localhost:3000/api/v1/user","requestId":"-"}
+{"time":"2026-06-18T06:26:05.167Z","level":"info","message":"📋 获取用户列表 page=1 pageSize=10","requestId":"-"}
+{"time":"2026-06-18T06:26:05.178Z","level":"info","message":"⬅️  GET http://localhost:3000/api/v1/user - 耗时 18ms","requestId":"-"}
