@@ -17,9 +17,10 @@ export interface UserAttributes {
 }
 
 /** User Model 类 */
-export class UserModel
-    extends Model<UserAttributes, Omit<UserAttributes, "id" | "createdAt" | "updatedAt">>
-    implements UserAttributes {
+export class UserModel extends Model<
+    UserAttributes,
+    Omit<UserAttributes, "id" | "createdAt" | "updatedAt">
+> implements UserAttributes {
     declare id: number;
     declare username: string;
     declare email: string;
@@ -67,6 +68,6 @@ export const initUserModel = (sequelize: Sequelize): void => {
             tableName: "users",
             timestamps: true,
             comment: "用户表",
-        }
+        },
     );
 };

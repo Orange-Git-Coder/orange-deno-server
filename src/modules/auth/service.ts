@@ -1,12 +1,18 @@
 /**
  * 认证模块服务层
- * 基于 bcrypt 密码哈希 + JWT 双 Token + 密码策略校验 + 登录锁定
+ * 基于 bcrypt 密码哈希 + JWT 双 Token + 密码策略校验 + 登录锁定 + Token 黑名单
  */
 
 import * as bcrypt from "bcryptjs";
 import { logger } from "../../utils/logger.ts";
 import { UserModel } from "../../database/models.ts";
-import { signAccessToken, signRefreshToken, verifyJwt, verifyRefreshToken } from "../../middleware/auth.ts";
+import {
+    signAccessToken,
+    signRefreshToken,
+    verifyJwt,
+    verifyRefreshToken,
+} from "../../middleware/auth.ts";
+import { blacklistToken } from "../../middleware/token-blacklist.ts";
 import { config } from "../../config/index.ts";
 
 /** 登录失败计数器（内存，key: username） */
@@ -17,10 +23,16 @@ const loginAttempts = new Map<string, { count: number; lockedUntil: number }>();
  */
 const validatePasswordStrength = (password: string): string | null => {
     const cfg = config.password;
-    if (password.length < cfg.minLength) return `密码长度不能少于${cfg.minLength}位`;
-    if (password.length > cfg.maxLength) return `密码长度不能超过${cfg.maxLength}位`;
+    if (password.length < cfg.minLength) {
+        return `密码长度不能少于${cfg.minLength}位`;
+    }
+    if (password.length > cfg.maxLength) {
+        return `密码长度不能超过${cfg.maxLength}位`;
+    }
     if (cfg.requireNumber && !/[0-9]/.test(password)) return "密码必须包含数字";
-    if (cfg.requireUppercase && !/[A-Z]/.test(password)) return "密码必须包含大写字母";
+    if (cfg.requireUppercase && !/[A-Z]/.test(password)) {
+        return "密码必须包含大写字母";
+    }
     if (cfg.requireSpecialChar && !/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
         return "密码必须包含特殊字符";
     }
@@ -66,7 +78,9 @@ const recordLoginFailure = (username: string): void => {
     entry.count++;
     if (entry.count >= cfg.maxLoginAttempts) {
         entry.lockedUntil = now + cfg.lockDuration * 1000;
-        logger.warn(`🔒 用户 ${username} 登录失败次数达上限，已锁定 ${cfg.lockDuration} 秒`);
+        logger.warn(
+            `🔒 用户 ${username} 登录失败次数达上限，已锁定 ${cfg.lockDuration} 秒`,
+        );
     }
 };
 
@@ -78,9 +92,15 @@ const clearLoginAttempts = (username: string): void => {
 };
 
 const login = async (
-    username: string, password: string,
+    username: string,
+    password: string,
 ): Promise<
-    | { accessToken: string; refreshToken: string; username: string; expiresIn: number }
+    | {
+        accessToken: string;
+        refreshToken: string;
+        username: string;
+        expiresIn: number;
+    }
     | { error: string }
 > => {
     logger.info(`🔑 用户登录请求: ${username}`);
@@ -109,12 +129,21 @@ const login = async (
 
     clearLoginAttempts(username);
 
-    const tokenPayload = { username: user.username, sub: String(user.id), role: user.role };
+    const tokenPayload = {
+        username: user.username,
+        sub: String(user.id),
+        role: user.role,
+    };
     const accessToken = await signAccessToken(tokenPayload);
     const refreshToken = await signRefreshToken(tokenPayload);
 
     logger.info(`✅ 用户 ${username} 登录成功`);
-    return { accessToken, refreshToken, username, expiresIn: config.jwt.expiresIn };
+    return {
+        accessToken,
+        refreshToken,
+        username,
+        expiresIn: config.jwt.expiresIn,
+    };
 };
 
 /**
@@ -138,8 +167,17 @@ const refresh = async (refreshToken: string): Promise<
     return { accessToken: newAccessToken, expiresIn: config.jwt.expiresIn };
 };
 
-const logout = async (_token: string): Promise<void> => {
-    logger.info("🚪 用户登出请求（JWT 无状态，客户端删除 token 即可）");
+const logout = async (token: string): Promise<void> => {
+    if (token) {
+        const done = await blacklistToken(token);
+        if (done) {
+            logger.info("🚪 用户登出，Token 已加入黑名单");
+        } else {
+            logger.info("🚪 用户登出（Token 无效，无需加入黑名单）");
+        }
+    } else {
+        logger.info("🚪 用户登出（客户端删除 token 即可）");
+    }
 };
 
 const verifyToken = async (token: string): Promise<boolean> => {

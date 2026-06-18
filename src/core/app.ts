@@ -2,165 +2,285 @@
  * 应用核心模块
  * 初始化 Hono 应用，自动注册模块路由和中间件
  */
-
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "../utils/logger.ts";
+import { closeLogger } from "../utils/logger.ts";
 import { config } from "../config/index.ts";
 import { dbClient } from "../database/client.ts";
+import { connectRedis, closeRedis } from "../database/redis.ts";
 import { moduleLoader } from "./module-loader.ts";
 import { syncModels } from "../database/models.ts";
 import { AppError } from "../utils/errors.ts";
 import { rateLimiter } from "../middleware/rate-limiter.ts";
-import type { Options } from "sequelize";
+import { securityHeaders } from "../middleware/security.ts";
 
 /** 将大小字符串（如 "10mb"）转换为字节数 */
 const parseSize = (size: string): number => {
-    const units: Record<string, number> = { b: 1, kb: 1024, mb: 1024 * 1024, gb: 1024 * 1024 * 1024 };
-    const match = size.toLowerCase().match(/^([\d.]+)\s*(b|kb|mb|gb)$/);
-    if (match) return Number(match[1]) * (units[match[2]] || 1);
-    return 10 * 1024 * 1024; // 默认 10MB
+  const units: Record<string, number> = {
+    b: 1,
+    kb: 1024,
+    mb: 1024 * 1024,
+    gb: 1024 * 1024 * 1024,
+  };
+  const match = size.toLowerCase().match(/^([\d.]+)\s*(b|kb|mb|gb)$/);
+  if (match) return Number(match[1]) * (units[match[2]] || 1);
+  return 10 * 1024 * 1024; // 默认 10MB
 };
 
 const createApp = (): Hono => {
-    logger.info("🚀 正在初始化应用...");
+  logger.info("🚀 正在初始化应用...");
 
-    const app = new Hono();
+  const app = new Hono();
 
-    app.use("*", cors({
-        origin: config.cors.origin,
-        allowMethods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-        allowHeaders: ["Content-Type", "Authorization"],
-        maxAge: 86400,
-    }));
+  // 安全响应头 + 请求ID（最外层）
+  app.use("*", securityHeaders());
 
-    // 全局请求频率限制
-    app.use("*", rateLimiter());
+  app.use(
+    "*",
+    cors({
+      origin: config.cors.origin,
+      allowMethods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+      allowHeaders: ["Content-Type", "Authorization"],
+      maxAge: 86400,
+    }),
+  );
 
-    // 请求体大小限制
-    app.use("*", async (c, next) => {
-        const contentLength = Number(c.req.header("Content-Length") || 0);
-        const maxBytes = parseSize(config.cors.maxBodySize);
-        if (contentLength > maxBytes) {
-            return c.json(
-                {
-                    code: 413,
-                    message: `请求体过大，最大允许 ${config.cors.maxBodySize}`,
-                    data: null,
-                    timestamp: new Date().toISOString(),
-                },
-                413 as never,
-            );
-        }
-        await next();
-    });
+  // 全局请求频率限制
+  app.use("*", rateLimiter());
 
-    app.onError((err, c) => {
-        logger.error(`请求处理异常: ${err.message}`);
-        if (err instanceof AppError) {
-            return c.json(
-                { code: err.errorCode, message: err.message, data: null, timestamp: new Date().toISOString() },
-                err.statusCode as never,
-            );
-        }
-        return c.json(
-            { code: 500, message: `服务器内部错误: ${err.message}`, data: null, timestamp: new Date().toISOString() },
-            500 as never,
-        );
-    });
+  // 请求体大小限制
+  app.use("*", async (c, next) => {
+    const contentLength = Number(c.req.header("Content-Length") || 0);
+    const maxBytes = parseSize(config.cors.maxBodySize);
+    if (contentLength > maxBytes) {
+      return c.json(
+        {
+          code: 413,
+          message: `请求体过大，最大允许 ${config.cors.maxBodySize}`,
+          data: null,
+          timestamp: new Date().toISOString(),
+        },
+        413 as never,
+      );
+    }
+    await next();
+  });
 
-    app.use("*", async (c, next) => {
+  // 统一错误处理
+  app.onError((err, c) => {
+    logger.error(`请求处理异常: ${err.message}`);
+
+    if (err instanceof AppError) {
+      return c.json(
+        {
+          code: err.errorCode,
+          message: err.message,
+          data: null,
+          timestamp: new Date().toISOString(),
+        },
+        err.statusCode as never,
+      );
+    }
+
+    return c.json(
+      {
+        code: 500,
+        message: `服务器内部错误: ${err.message}`,
+        data: null,
+        timestamp: new Date().toISOString(),
+      },
+      500 as never,
+    );
+  });
+
+  // 请求日志
+  app.use("*", async (c, next) => {
+    const start = Date.now();
+    const { method } = c.req;
+    const url = c.req.url;
+    logger.info(`➡️  ${method} ${url}`);
+    await next();
+    const duration = Date.now() - start;
+    logger.info(`⬅️  ${method} ${url} - 耗时 ${duration}ms`);
+  });
+
+  // 增强健康检查
+  app.get("/health", async (c) => {
+    const mem = Deno.memoryUsage();
+
+    // 数据库检查
+    let dbHealthy = false;
+    let dbLatency = 0;
+    if (dbClient.isConnected()) {
+      try {
         const start = Date.now();
-        const { method } = c.req;
-        const url = c.req.url;
-        logger.info(`➡️  ${method} ${url}`);
-        await next();
-        const duration = Date.now() - start;
-        logger.info(`⬅️  ${method} ${url} - 耗时 ${duration}ms`);
-    });
+        await dbClient.getSequelize().authenticate();
+        dbLatency = Date.now() - start;
+        dbHealthy = true;
+      } catch { /* ignore */ }
+    }
 
-    app.get("/health", async (c) => {
-        let dbHealthy = false;
-        if (dbClient.isConnected()) {
-            try {
-                await dbClient.getSequelize().authenticate();
-                dbHealthy = true;
-            } catch { /* ignore */ }
-        }
-        return c.json({
-            code: 0,
-            message: "服务运行正常",
-            data: { status: "ok", uptime: performance.now(), database: dbHealthy ? "已连接" : "未连接" },
-            timestamp: new Date().toISOString(),
-        });
-    });
+    // Redis 检查
+    const { isRedisAvailable } = await import("../database/redis.ts");
+    const redisAvailable = isRedisAvailable();
 
-    app.get("/db/status", (c) => {
-        const status = dbClient.getStatus();
-        return c.json({
-            code: 0,
-            message: "查询成功",
-            data: { status, connected: dbClient.isConnected() },
-            timestamp: new Date().toISOString(),
-        });
-    });
+    // 事件循环延迟检测
+    const loopLatency = await measureEventLoopLatency();
 
-    app.notFound((c) => {
-        logger.warn(`404 路由未找到: ${c.req.method} ${c.req.url}`);
-        return c.json(
-            { code: 404, message: "请求的资源不存在", data: null, timestamp: new Date().toISOString() },
-            404 as never,
-        );
-    });
+    const metrics = {
+      status: "ok",
+      uptime: Number((performance.now() / 1000).toFixed(2)),
+      timestamp: new Date().toISOString(),
+      database: {
+        connected: dbHealthy,
+        latencyMs: dbLatency,
+        status: dbClient.getStatus(),
+      },
+      redis: {
+        connected: redisAvailable,
+      },
+      memory: {
+        heapTotalMB: Number((mem.heapTotal / 1024 / 1024).toFixed(2)),
+        heapUsedMB: Number((mem.heapUsed / 1024 / 1024).toFixed(2)),
+        externalMB: Number((mem.external / 1024 / 1024).toFixed(2)),
+        rss: Number((mem.rss / 1024 / 1024).toFixed(2)),
+      },
+      eventLoop: {
+        latencyMs: loopLatency,
+        healthy: loopLatency < config.server.healthEventLoopThreshold,
+      },
+    };
 
-    logger.info("✅ 应用初始化完成");
-    return app;
+    return c.json({
+      code: 0,
+      message: "服务运行正常",
+      data: metrics,
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  app.get("/db/status", (c) => {
+    const status = dbClient.getStatus();
+    return c.json({
+      code: 0,
+      message: "查询成功",
+      data: { status, connected: dbClient.isConnected() },
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  app.notFound((c) => {
+    logger.warn(`404 路由未找到: ${c.req.method} ${c.req.url}`);
+    return c.json(
+      {
+        code: 404,
+        message: "请求的资源不存在",
+        data: null,
+        timestamp: new Date().toISOString(),
+      },
+      404 as never,
+    );
+  });
+
+  logger.info("✅ 应用初始化完成");
+  return app;
+};
+
+/** 测量事件循环延迟 */
+const measureEventLoopLatency = async (): Promise<number> => {
+  const start = performance.now();
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, 1);
+  });
+  const elapsed = performance.now() - start;
+  return Number((elapsed - 1).toFixed(2));
 };
 
 const initDatabase = async (): Promise<boolean> => {
-    const dbCfg = config.database;
-    if (!dbCfg.enabled) {
-        logger.info("⏭️  数据库未启用，跳过连接");
-        return false;
-    }
+  const dbCfg = config.database;
+  if (!dbCfg.enabled) {
+    logger.info("⏭️  数据库未启用，跳过连接");
+    return false;
+  }
+  try {
+    await dbClient.open({
+      host: dbCfg.host,
+      port: dbCfg.port,
+      database: dbCfg.database,
+      username: dbCfg.username,
+      password: dbCfg.password,
+      dialect: "mysql",
+      logging: dbCfg.logging
+        ? (sql: string) => logger.debug(`SQL: ${sql}`)
+        : false,
+      pool: { max: 10, min: 2, acquire: 30000, idle: 10000 },
+    });
+    logger.info("🔧 正在同步数据库表结构...");
+    const sequelize = dbClient.getSequelize();
+    await syncModels(sequelize);
+    const isDev = config.app.env === "development";
+    await sequelize.sync({ alter: isDev });
+    logger.info(
+      `✅ 数据库表结构同步完成 (模式: ${isDev ? "alter" : "create-only"})`,
+    );
+    return true;
+  } catch (err: unknown) {
+    const details = err instanceof Error
+      ? (err.message ? err.message : `${err.constructor.name}`)
+      : (typeof err === "string" ? err : JSON.stringify(err));
+    logger.warn(`⚠️  数据库连接失败: ${details}，应用将以无数据库模式运行`);
+    return false;
+  }
+};
+
+/**
+ * 优雅关闭：等待进行中的请求完成后再退出
+ */
+const gracefulShutdown = (server: Deno.HttpServer) => {
+  let shuttingDown = false;
+
+  return async (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    logger.info(`🛑 收到 ${signal} 信号，正在优雅关闭...`);
+
     try {
-        await dbClient.open({
-            host: dbCfg.host,
-            port: dbCfg.port,
-            database: dbCfg.database,
-            username: dbCfg.username,
-            password: dbCfg.password,
-            dialect: "mysql",
-            logging: dbCfg.logging ? (sql: string) => logger.debug(`SQL: ${sql}`) : false,
-            pool: { max: 10, min: 2, acquire: 30000, idle: 10000 },
-        });
-        logger.info("🔧 正在同步数据库表结构...");
-        const sequelize = dbClient.getSequelize();
-        await syncModels(sequelize);
-        const isDev = config.app.env === "development";
-        await sequelize.sync({ alter: isDev });
-        logger.info(`✅ 数据库表结构同步完成 (模式: ${isDev ? "alter" : "create-only"})`);
-        return true;
-    } catch (err: unknown) {
-        const details = err instanceof Error
-            ? (err.message ? err.message : `${err.constructor.name}`)
-            : (typeof err === "string" ? err : JSON.stringify(err));
-        logger.warn(`⚠️  数据库连接失败: ${details}，应用将以无数据库模式运行`);
-        return false;
+      await server.shutdown();
+    } catch { /* ignore */ }
+
+    logger.info("⏳ 等待进行中的请求完成...");
+    const timeouts = config.server.shutdownTimeout;
+    await new Promise((resolve) => setTimeout(resolve, timeouts));
+
+    if (dbClient.isConnected()) {
+      try {
+        await dbClient.close();
+        logger.info("📴 数据库连接已关闭");
+      } catch { /* ignore */ }
     }
+
+    await closeRedis();
+    closeLogger();
+    logger.info("👋 应用已安全退出");
+    console.log("👋 应用已安全退出");
+    Deno.exit(0);
+  };
 };
 
-const startServer = (app: Hono): void => {
-    const { port, host } = config.server;
-    Deno.serve({ port, hostname: host }, app.fetch);
-    logger.info(`🌐 服务器已启动: http://${host}:${port}`);
-    logger.info(`📋 健康检查: http://${host}:${port}/health`);
-};
-
-export { createApp };
+export { createApp, gracefulShutdown, initDatabase };
 export const app = createApp();
 export const init = async (): Promise<void> => {
-    await initDatabase();
-    await moduleLoader.autoRegisterRoutes(app);
-    startServer(app);
+  await initDatabase();
+  await connectRedis();
+  await moduleLoader.autoRegisterRoutes(app);
+  startServer(app);
+};
+
+export const startServer = (app: Hono): Deno.HttpServer => {
+  const { port, host } = config.server;
+  const server = Deno.serve({ port, hostname: host }, app.fetch);
+  logger.info(`🌐 服务器已启动: http://${host}:${port}`);
+  logger.info(`📋 健康检查: http://${host}:${port}/health`);
+  return server;
 };

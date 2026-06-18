@@ -32,46 +32,87 @@ const getSystemInfo = (): SystemInfo => {
             heapUsed: `${(memInfo.heapUsed / 1024 / 1024).toFixed(2)} MB`,
             external: `${(memInfo.external / 1024 / 1024).toFixed(2)} MB`,
         },
-        database: { status: dbClient.getStatus(), connected: dbClient.isConnected() },
+        database: {
+            status: dbClient.getStatus(),
+            connected: dbClient.isConnected(),
+        },
         uptime: `${(performance.now() / 1000).toFixed(2)} 秒`,
     };
 };
 
-const openDatabase = async (): Promise<{ success: boolean; status: DbStatus; message: string }> => {
+const openDatabase = async (): Promise<
+    { success: boolean; status: DbStatus; message: string }
+> => {
     if (dbClient.isConnected()) {
-        return { success: true, status: dbClient.getStatus(), message: "数据库已经处于连接状态" };
+        return {
+            success: true,
+            status: dbClient.getStatus(),
+            message: "数据库已经处于连接状态",
+        };
     }
     try {
         const dbCfg = config.database;
         await dbClient.open({
-            host: dbCfg.host, port: dbCfg.port, database: dbCfg.database,
-            username: dbCfg.username, password: dbCfg.password,
+            host: dbCfg.host,
+            port: dbCfg.port,
+            database: dbCfg.database,
+            username: dbCfg.username,
+            password: dbCfg.password,
             dialect: "mysql",
-            logging: dbCfg.logging ? (sql: string) => logger.debug(`SQL: ${sql}`) : false,
+            logging: dbCfg.logging
+                ? (sql: string) => logger.debug(`SQL: ${sql}`)
+                : false,
         });
-        return { success: true, status: dbClient.getStatus(), message: "数据库连接已开启" };
+        return {
+            success: true,
+            status: dbClient.getStatus(),
+            message: "数据库连接已开启",
+        };
     } catch (err: unknown) {
         const message = err instanceof Error ? err.message : "未知错误";
         return { success: false, status: dbClient.getStatus(), message };
     }
 };
 
-const closeDatabase = async (): Promise<{ success: boolean; status: DbStatus; message: string }> => {
+const closeDatabase = async (): Promise<
+    { success: boolean; status: DbStatus; message: string }
+> => {
     if (!dbClient.isConnected()) {
-        return { success: true, status: dbClient.getStatus(), message: "数据库已经处于关闭状态" };
+        return {
+            success: true,
+            status: dbClient.getStatus(),
+            message: "数据库已经处于关闭状态",
+        };
     }
     try {
         await dbClient.close();
-        return { success: true, status: dbClient.getStatus(), message: "数据库连接已关闭" };
+        return {
+            success: true,
+            status: dbClient.getStatus(),
+            message: "数据库连接已关闭",
+        };
     } catch (err: unknown) {
         const message = err instanceof Error ? err.message : "未知错误";
         return { success: false, status: dbClient.getStatus(), message };
     }
 };
 
-const getDbStatus = (): { status: DbStatus; connected: boolean; statusText: string } => {
+const getDbStatus = (): {
+    status: DbStatus;
+    connected: boolean;
+    statusText: string;
+} => {
     const status = dbClient.getStatus();
-    return { status, connected: dbClient.isConnected(), statusText: dbClient.isConnected() ? "数据库已连接" : "数据库未连接" };
+    return {
+        status,
+        connected: dbClient.isConnected(),
+        statusText: dbClient.isConnected() ? "数据库已连接" : "数据库未连接",
+    };
 };
 
-export const systemService = { getSystemInfo, openDatabase, closeDatabase, getDbStatus };
+export const systemService = {
+    getSystemInfo,
+    openDatabase,
+    closeDatabase,
+    getDbStatus,
+};

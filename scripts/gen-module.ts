@@ -78,10 +78,16 @@ const toSnakeCase = (str: string): string => {
 
 /** 简单的复数化 (仅处理常见英文规则) */
 const pluralize = (str: string): string => {
-    if (str.endsWith("s") || str.endsWith("x") || str.endsWith("z") || str.endsWith("ch") || str.endsWith("sh")) {
+    if (
+        str.endsWith("s") || str.endsWith("x") || str.endsWith("z") ||
+        str.endsWith("ch") || str.endsWith("sh")
+    ) {
         return str + "es";
     }
-    if (str.endsWith("y") && !["a", "e", "i", "o", "u"].includes(str[str.length - 2])) {
+    if (
+        str.endsWith("y") &&
+        !["a", "e", "i", "o", "u"].includes(str[str.length - 2])
+    ) {
         return str.slice(0, -1) + "ies";
     }
     return str + "s";
@@ -223,19 +229,33 @@ const generateModel = (cfg: ModuleConfig): string => {
             } else {
                 parts.push(`                type: ${f.seqType},`);
             }
-            parts.push(`                allowNull: ${f.isOptional ? "true" : "false"},`);
+            parts.push(
+                `                allowNull: ${
+                    f.isOptional ? "true" : "false"
+                },`,
+            );
             if (f.unique) {
                 parts.push(`                unique: true,`);
             }
             if (f.defaultValue !== null) {
                 if (f.isString) {
-                    parts.push(`                defaultValue: "${f.defaultValue}",`);
+                    parts.push(
+                        `                defaultValue: "${f.defaultValue}",`,
+                    );
                 } else if (f.isBoolean) {
-                    parts.push(`                defaultValue: ${f.defaultValue},`);
+                    parts.push(
+                        `                defaultValue: ${f.defaultValue},`,
+                    );
                 } else if (f.isNumber) {
-                    parts.push(`                defaultValue: ${Number(f.defaultValue)},`);
+                    parts.push(
+                        `                defaultValue: ${
+                            Number(f.defaultValue)
+                        },`,
+                    );
                 } else {
-                    parts.push(`                defaultValue: ${f.defaultValue},`);
+                    parts.push(
+                        `                defaultValue: ${f.defaultValue},`,
+                    );
                 }
             }
             parts.push(`                comment: "${f.comment || f.name}",`);
@@ -261,7 +281,11 @@ export class ${className}Model
     extends Model<${className}Attributes, Omit<${className}Attributes, "id" | "createdAt" | "updatedAt">>
     implements ${className}Attributes {
     declare id: number;
-${fields.filter(f => f.name !== "id").map(f => `    declare ${f.name}: ${f.tsType};`).join("\n")}
+${
+        fields.filter((f) => f.name !== "id").map((f) =>
+            `    declare ${f.name}: ${f.tsType};`
+        ).join("\n")
+    }
     declare readonly createdAt: Date;
     declare readonly updatedAt: Date;
 }
@@ -310,7 +334,10 @@ const generateService = (cfg: ModuleConfig): string => {
     const dtoMapping = [
         `        id: record.id,`,
         ...dataFields.map((f) => {
-            if (f.tsType === "string" && f.name.includes("Date") || f.name.includes("date")) {
+            if (
+                f.tsType === "string" && f.name.includes("Date") ||
+                f.name.includes("date")
+            ) {
                 return `        ${f.name}: record.${f.name} ? new Date(record.${f.name}).toISOString() : "",`;
             }
             return `        ${f.name}: record.${f.name},`;
@@ -347,7 +374,9 @@ const generateService = (cfg: ModuleConfig): string => {
         humanNames[f.name] = f.comment || f.name;
     }
     const uniqueChecks = uniqueFields.map((f) => {
-        return `        if (err.message.includes("${f.name}")) return "${humanNames[f.name] || f.name}";`;
+        return `        if (err.message.includes("${f.name}")) return "${
+            humanNames[f.name] || f.name
+        }";`;
     }).join("\n        ");
 
     return `/**
@@ -405,7 +434,9 @@ const get${className}ById = async (id: number): Promise<${className}DTO | null> 
 const create${className} = async (data: {
 ${createParams}
 }): Promise<${className}DTO> => {
-    logger.info(\`📝 创建新${className}\`, { ${dataFields.map(f => `${f.name}: data.${f.name}`).join(", ")} });
+    logger.info(\`📝 创建新${className}\`, { ${
+        dataFields.map((f) => `${f.name}: data.${f.name}`).join(", ")
+    } });
     const record = await ${className}Model.create({
 ${createData}
     });
@@ -477,7 +508,9 @@ const generateRouter = (cfg: ModuleConfig): string => {
         .filter((f) => !f.isOptional)
         .map((f) => {
             const fieldZod = f.zodType;
-            return `    ${f.name}: ${fieldZod}${f.isString ? `.min(1, "${f.comment || f.name}不能为空")` : ""},`;
+            return `    ${f.name}: ${fieldZod}${
+                f.isString ? `.min(1, "${f.comment || f.name}不能为空")` : ""
+            },`;
         })
         .join("\n");
 
@@ -620,9 +653,12 @@ const updateModelsRegistry = (cfg: ModuleConfig): void => {
     const lines = Deno.readTextFileSync(modelsPath).split("\n");
     const newLines: string[] = [];
 
-    const importLine = `import { init${cfg.className}Model } from "./models/${cfg.name}.ts";`;
-    const exportModelLine = `export { ${cfg.className}Model } from "./models/${cfg.name}.ts";`;
-    const exportAttrLine = `export type { ${cfg.className}Attributes } from "./models/${cfg.name}.ts";`;
+    const importLine =
+        `import { init${cfg.className}Model } from "./models/${cfg.name}.ts";`;
+    const exportModelLine =
+        `export { ${cfg.className}Model } from "./models/${cfg.name}.ts";`;
+    const exportAttrLine =
+        `export type { ${cfg.className}Attributes } from "./models/${cfg.name}.ts";`;
     const initLine = `    (s) => init${cfg.className}Model(s),`;
 
     // 幂等检查：如果任一线已存在，跳过
@@ -631,7 +667,12 @@ const updateModelsRegistry = (cfg: ModuleConfig): void => {
         return;
     }
 
-    let section: "before_imports" | "imports" | "rexports" | "init_start" | "inits" = "before_imports";
+    let section:
+        | "before_imports"
+        | "imports"
+        | "rexports"
+        | "init_start"
+        | "inits" = "before_imports";
 
     for (const line of lines) {
         if (section === "before_imports") {
@@ -641,7 +682,11 @@ const updateModelsRegistry = (cfg: ModuleConfig): void => {
             }
         } else if (section === "imports") {
             newLines.push(line);
-            if (line.trim().startsWith("// import {") || line.trim() === "// ========== 统一重新导出" || line.trim().startsWith("// ========== 统一重新导出")) {
+            if (
+                line.trim().startsWith("// import {") ||
+                line.trim() === "// ========== 统一重新导出" ||
+                line.trim().startsWith("// ========== 统一重新导出")
+            ) {
                 newLines.push(importLine);
                 section = "rexports";
             }
@@ -651,7 +696,10 @@ const updateModelsRegistry = (cfg: ModuleConfig): void => {
                 continue;
             }
             newLines.push(line);
-            if (line.trim().startsWith("// export { XxxModel") || line.trim().startsWith("// export type")) {
+            if (
+                line.trim().startsWith("// export { XxxModel") ||
+                line.trim().startsWith("// export type")
+            ) {
                 newLines.push(exportModelLine);
                 newLines.push(exportAttrLine);
                 section = "init_start";
@@ -682,7 +730,8 @@ const updateModuleRegistry = (cfg: ModuleConfig): void => {
     const lines = Deno.readTextFileSync(indexPath).split("\n");
     const newLines: string[] = [];
 
-    const importLine = `import ${cfg.name}Router from "./${cfg.name}/router.ts";`;
+    const importLine =
+        `import ${cfg.name}Router from "./${cfg.name}/router.ts";`;
     const entryLine = `    { name: "${cfg.name}", router: ${cfg.name}Router },`;
 
     // 幂等检查
@@ -691,7 +740,8 @@ const updateModuleRegistry = (cfg: ModuleConfig): void => {
         return;
     }
 
-    let section: "before_imports" | "imports" | "before_array" | "in_array" = "before_imports";
+    let section: "before_imports" | "imports" | "before_array" | "in_array" =
+        "before_imports";
 
     for (const line of lines) {
         if (section === "before_imports") {
@@ -736,7 +786,8 @@ const main = async (): Promise<void> => {
     });
 
     // 支持 --name xxx 或位置参数
-    const moduleName = (flags.name || (flags._ && flags._[0]?.toString()))?.toLowerCase().trim();
+    const moduleName = (flags.name || (flags._ && flags._[0]?.toString()))
+        ?.toLowerCase().trim();
     const fieldsStr = flags.fields;
 
     if (!moduleName || !fieldsStr) {
@@ -746,12 +797,16 @@ const main = async (): Promise<void> => {
         console.log("╚══════════════════════════════════════════╝");
         console.log("");
         console.log("用法:");
-        console.log("  deno task gen:module <名称> --fields \"字段定义\"");
+        console.log('  deno task gen:module <名称> --fields "字段定义"');
         console.log("");
         console.log("示例:");
-        console.log('  deno task gen:module product --fields "name:string:required,price:float,description:text:optional"');
+        console.log(
+            '  deno task gen:module product --fields "name:string:required,price:float,description:text:optional"',
+        );
         console.log("");
-        console.log("字段格式:  name:type[:required|optional][:unique][:default=值]");
+        console.log(
+            "字段格式:  name:type[:required|optional][:unique][:default=值]",
+        );
         console.log("");
         console.log("支持的类型:");
         console.log("  string   - 字符串 (STRING)");
@@ -774,7 +829,12 @@ const main = async (): Promise<void> => {
         Deno.exit(1);
     }
 
-    const cfg: ModuleConfig = { name: moduleName, className, tableName, fields };
+    const cfg: ModuleConfig = {
+        name: moduleName,
+        className,
+        tableName,
+        fields,
+    };
 
     console.log("");
     console.log("╔══════════════════════════════════════════╗");
@@ -791,7 +851,11 @@ const main = async (): Promise<void> => {
         if (f.isOptional || !f.required) flags.push("可选");
         if (f.unique) flags.push("唯一");
         if (f.defaultValue) flags.push(`默认=${f.defaultValue}`);
-        console.log(`    - ${f.name}: ${f.sqlType}${flags.length ? " (" + flags.join(", ") + ")" : ""}`);
+        console.log(
+            `    - ${f.name}: ${f.sqlType}${
+                flags.length ? " (" + flags.join(", ") + ")" : ""
+            }`,
+        );
     }
     console.log("");
 

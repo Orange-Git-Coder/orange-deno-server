@@ -7,6 +7,7 @@ import type { Context, Next } from "hono";
 import { jwtVerify, SignJWT } from "jose";
 import { config } from "../config/index.ts";
 import { logger } from "../utils/logger.ts";
+import { isBlacklisted } from "./token-blacklist.ts";
 
 /** JWT Payload 类型 */
 export interface JwtPayload {
@@ -25,7 +26,9 @@ const refreshKey = new TextEncoder().encode(config.jwt.refreshSecret);
  * 签发 Access Token
  */
 export const signAccessToken = async (payload: {
-    username: string; sub: string; role: string;
+    username: string;
+    sub: string;
+    role: string;
 }): Promise<string> => {
     return await new SignJWT({ ...payload, type: "access" })
         .setProtectedHeader({ alg: "HS256" })
@@ -38,7 +41,9 @@ export const signAccessToken = async (payload: {
  * 签发 Refresh Token
  */
 export const signRefreshToken = async (payload: {
-    username: string; sub: string; role: string;
+    username: string;
+    sub: string;
+    role: string;
 }): Promise<string> => {
     return await new SignJWT({ ...payload, type: "refresh" })
         .setProtectedHeader({ alg: "HS256" })
@@ -67,7 +72,9 @@ export const verifyJwt = async (token: string): Promise<JwtPayload | null> => {
 /**
  * 验证 Refresh Token
  */
-export const verifyRefreshToken = async (token: string): Promise<JwtPayload | null> => {
+export const verifyRefreshToken = async (
+    token: string,
+): Promise<JwtPayload | null> => {
     try {
         const { payload } = await jwtVerify(token, refreshKey);
         const p = payload as unknown as JwtPayload;
@@ -104,6 +111,22 @@ export const authMiddleware = (required = true) => {
         }
 
         const token = authHeader.slice(7);
+
+        // 检查 token 黑名单
+        const blacklisted = await isBlacklisted(token);
+        if (blacklisted) {
+            logger.warn("401 Token 已被注销");
+            return c.json(
+                {
+                    code: 401,
+                    message: "Token 已登出，请重新登录",
+                    data: null,
+                    timestamp: new Date().toISOString(),
+                },
+                401 as never,
+            );
+        }
+
         const payload = await verifyJwt(token);
 
         if (!payload) {
@@ -120,6 +143,7 @@ export const authMiddleware = (required = true) => {
         }
 
         c.set("user", payload);
+        c.set("accessToken", token);
         await next();
     };
 };

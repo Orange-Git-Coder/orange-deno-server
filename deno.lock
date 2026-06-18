@@ -1,11 +1,15 @@
 {
   "version": "5",
   "specifiers": {
+    "jsr:@db/redis@0": "0.41.2",
     "jsr:@hono/hono@4": "4.12.24",
+    "jsr:@std/assert@*": "1.0.19",
     "jsr:@std/assert@1": "1.0.19",
+    "jsr:@std/async@1": "1.4.0",
+    "jsr:@std/bytes@1": "1.0.6",
+    "jsr:@std/bytes@^1.0.2-rc.3": "1.0.6",
     "jsr:@std/internal@^1.0.12": "1.0.14",
-    "npm:@hono/zod-openapi@*": "1.4.0_hono@4.12.25_zod@3.25.76",
-    "npm:@hono/zod-openapi@1": "1.4.0_hono@4.12.25_zod@3.25.76",
+    "jsr:@std/io@0.224.5": "0.224.5",
     "npm:bcryptjs@^3.0.3": "3.0.3",
     "npm:jose@^6.2.3": "6.2.3",
     "npm:mysql2@3": "3.22.5_@types+node@25.9.3",
@@ -13,6 +17,14 @@
     "npm:zod@3": "3.25.76"
   },
   "jsr": {
+    "@db/redis@0.41.2": {
+      "integrity": "d96d10020c589830f0e4b59222260b75ffb423ff44b795b4b4436adca9352a6a",
+      "dependencies": [
+        "jsr:@std/async",
+        "jsr:@std/bytes@1",
+        "jsr:@std/io"
+      ]
+    },
     "@hono/hono@4.12.24": {
       "integrity": "a74a40f06ae6704ddd0e8e576f6da9d34666c3e1e0f5412a2c1ff800ffd092f4"
     },
@@ -22,38 +34,23 @@
         "jsr:@std/internal"
       ]
     },
+    "@std/async@1.4.0": {
+      "integrity": "4d70b008634f571cff9b554090d628c76141c32613aae0ff283fd5fa23d0c379"
+    },
+    "@std/bytes@1.0.6": {
+      "integrity": "f6ac6adbd8ccd99314045f5703e23af0a68d7f7e58364b47d2c7f408aeb5820a"
+    },
     "@std/internal@1.0.14": {
       "integrity": "291516b3d4c35024d6ffbc0a9df5bf4c64116e05b50012cf846710152d2ffdf7"
+    },
+    "@std/io@0.224.5": {
+      "integrity": "cb84fe655d1273fca94efcff411465027a8b0b4225203f19d6ee98d9c8920a2d",
+      "dependencies": [
+        "jsr:@std/bytes@^1.0.2-rc.3"
+      ]
     }
   },
   "npm": {
-    "@asteasolutions/zod-to-openapi@8.5.0_zod@3.25.76": {
-      "integrity": "sha512-SABbKiObg5dLRiTFnqiW1WWwGcg1BJfmHtT2asIBnBHg6Smy/Ms2KHc650+JI4Hw7lSkdiNebEGXpwoxfben8Q==",
-      "dependencies": [
-        "openapi3-ts",
-        "zod"
-      ],
-      "tarball": "https://registry.npmmirror.com/@asteasolutions/zod-to-openapi/-/zod-to-openapi-8.5.0.tgz"
-    },
-    "@hono/zod-openapi@1.4.0_hono@4.12.25_zod@3.25.76": {
-      "integrity": "sha512-AFchqR1N/NxfI4hUOSGI2/g8zLROxA1OE7Oh5JJFlTaGxhrdRyH+93gd0tIBpb0z8s9r8hUoNnaOBfHbdb4NMw==",
-      "dependencies": [
-        "@asteasolutions/zod-to-openapi",
-        "@hono/zod-validator",
-        "hono",
-        "openapi3-ts",
-        "zod"
-      ],
-      "tarball": "https://registry.npmmirror.com/@hono/zod-openapi/-/zod-openapi-1.4.0.tgz"
-    },
-    "@hono/zod-validator@0.8.0_hono@4.12.25_zod@3.25.76": {
-      "integrity": "sha512-5uS4S1/LKtZQYvD4BtpPUFkOv8d1wNxHHrChm26buMiEYc1FrHWvDUaKVBwkiVtvSExHSpLGDvcnpI2Copyj9w==",
-      "dependencies": [
-        "hono",
-        "zod"
-      ],
-      "tarball": "https://registry.npmmirror.com/@hono/zod-validator/-/zod-validator-0.8.0.tgz"
-    },
     "@types/debug@4.1.13": {
       "integrity": "sha512-KSVgmQmzMwPlmtljOomayoR89W4FynCAi3E8PPs7vmDVPe84hT+vGPKkJfThkmXs0x0jAaa9U8uW8bbfyS2fWw==",
       "dependencies": [
@@ -107,10 +104,6 @@
         "is-property"
       ],
       "tarball": "https://registry.npmmirror.com/generate-function/-/generate-function-2.3.1.tgz"
-    },
-    "hono@4.12.25": {
-      "integrity": "sha512-2NFaIyNVgJmBs/ecmtGzlmluTFs5cHEWGTdu0t1HBwYzoGXOL5nUQBRMXsXWla5i4KkG//QMzVP88m1+I3fdAQ==",
-      "tarball": "https://registry.npmmirror.com/hono/-/hono-4.12.25.tgz"
     },
     "iconv-lite@0.7.2": {
       "integrity": "sha512-im9DjEDQ55s9fL4EYzOAv0yMqmMBSZp6G0VvFyTMPKWxiSBHUj9NW/qqLmXUwXrrM7AvqSlTCfvqRb0cM8yYqw==",
@@ -179,13 +172,6 @@
         "lru.min"
       ],
       "tarball": "https://registry.npmmirror.com/named-placeholders/-/named-placeholders-1.1.6.tgz"
-    },
-    "openapi3-ts@4.6.0": {
-      "integrity": "sha512-a4sfn6L2sIShhtzJqmjGrARvxAW/3F2BJDdyRVvNF9VhAsZSh5hSyI3a9TNvmzBxXmq66nY5LNT5bQcBxYAZZg==",
-      "dependencies": [
-        "yaml"
-      ],
-      "tarball": "https://registry.npmmirror.com/openapi3-ts/-/openapi3-ts-4.6.0.tgz"
     },
     "pg-connection-string@2.13.0": {
       "integrity": "sha512-EMnU9E2fSULdsbErBbMaXJvFeD9B4+nPcM3f+4lsiCR0BHLPrLVjv3DbyM2hgQQviKJaTWIRRTjKjWlHg3p2ig==",
@@ -257,11 +243,6 @@
         "@types/node"
       ],
       "tarball": "https://registry.npmmirror.com/wkx/-/wkx-0.5.0.tgz"
-    },
-    "yaml@2.9.0": {
-      "integrity": "sha512-2AvhNX3mb8zd6Zy7INTtSpl1F15HW6Wnqj0srWlkKLcpYl/gMIMJiyuGq2KeI2YFxUPjdlB+3Lc10seMLtL4cA==",
-      "bin": true,
-      "tarball": "https://registry.npmmirror.com/yaml/-/yaml-2.9.0.tgz"
     },
     "zod@3.25.76": {
       "integrity": "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==",
@@ -338,9 +319,9 @@
   },
   "workspace": {
     "dependencies": [
+      "jsr:@db/redis@0",
       "jsr:@hono/hono@4",
       "jsr:@std/assert@1",
-      "npm:@hono/zod-openapi@1",
       "npm:bcryptjs@^3.0.3",
       "npm:jose@^6.2.3",
       "npm:mysql2@3",

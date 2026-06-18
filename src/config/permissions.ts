@@ -54,7 +54,11 @@ export const routeGuards: Record<string, RouteGuardConfig[]> = {
         { method: "GET", path: "/:id", permissions: [Permissions.USER_READ] },
         { method: "POST", path: "/", permissions: [Permissions.USER_WRITE] },
         { method: "PUT", path: "/:id", permissions: [Permissions.USER_WRITE] },
-        { method: "DELETE", path: "/:id", permissions: [Permissions.USER_WRITE] },
+        {
+            method: "DELETE",
+            path: "/:id",
+            permissions: [Permissions.USER_WRITE],
+        },
     ],
     /** 系统模块 */
     system: [
@@ -72,7 +76,10 @@ export const getPermissionsByRole = (role: string): Permission[] => {
 /**
  * 检查角色是否拥有指定权限
  */
-export const hasPermission = (role: string, required: Permission[]): boolean => {
+export const hasPermission = (
+    role: string,
+    required: Permission[],
+): boolean => {
     const userPerms = getPermissionsByRole(role);
     return required.some((p) => userPerms.includes(p));
 };

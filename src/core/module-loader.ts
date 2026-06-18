@@ -11,7 +11,8 @@ import { moduleRegistries } from "../modules/index.ts";
 
 /** 检测是否为 deno compile 打包运行环境 */
 const isCompiled = (): boolean => {
-    return import.meta.url.includes("deno-compile-") || import.meta.url.includes("$deno$");
+    return import.meta.url.includes("deno-compile-") ||
+        import.meta.url.includes("$deno$");
 };
 
 /**
@@ -49,7 +50,10 @@ const autoRegisterRoutes = async (app: Hono): Promise<void> => {
             if (!entry.isDirectory) continue;
 
             const moduleName = entry.name;
-            const routerPath = new URL(`../modules/${moduleName}/router.ts`, import.meta.url);
+            const routerPath = new URL(
+                `../modules/${moduleName}/router.ts`,
+                import.meta.url,
+            );
 
             try {
                 await Deno.stat(routerPath);

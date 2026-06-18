@@ -14,7 +14,11 @@ export const config = {
         /** 服务主机地址 */
         host: "0.0.0.0",
         /** API 路由前缀 */
-        apiPrefix: "/api",
+        apiPrefix: "/api/v1",
+        /** 优雅关闭超时（毫秒） */
+        shutdownTimeout: 30000,
+        /** 健康检查：事件循环延迟阈值（毫秒） */
+        healthEventLoopThreshold: 200,
     },
 
     /** 数据库配置 */
@@ -108,6 +112,22 @@ export const config = {
         /** 登录接口每窗口最大请求数 */
         loginMaxRequests: 10,
     },
+
+    /** Redis 配置 */
+    redis: {
+        /** 是否启用 Redis */
+        enabled: false,
+        /** Redis 主机 */
+        host: "localhost",
+        /** Redis 端口 */
+        port: 6379,
+        /** Redis 密码（无密码留空字符串） */
+        password: "",
+        /** Redis 数据库索引 */
+        db: 0,
+        /** 键前缀（避免多项目冲突） */
+        keyPrefix: "orange:",
+    },
 } as const;
 
 /** 打印当前配置 */
@@ -119,12 +139,16 @@ export const printConfig = (): void => {
     console.log(`  服务地址: ${config.server.host}:${config.server.port}`);
     console.log(`  API 前缀: ${config.server.apiPrefix}`);
     console.log(
-        `  数据库地址: ${config.database.host}:${config.database.port}/${config.database.database}`
+        `  数据库地址: ${config.database.host}:${config.database.port}/${config.database.database}`,
     );
     console.log(`  数据库启用: ${config.database.enabled ? "是" : "否"}`);
     console.log(`  CORS 源:   ${config.cors.origin}`);
     console.log(`  日志级别: ${config.log.level}`);
-    console.log(`  分页大小: ${config.pagination.defaultPageSize} (最大${config.pagination.maxPageSize})`);
-    console.log(`  限流窗口: ${config.rateLimit.windowSeconds}s / ${config.rateLimit.maxRequests}次`);
+    console.log(
+        `  分页大小: ${config.pagination.defaultPageSize} (最大${config.pagination.maxPageSize})`,
+    );
+    console.log(
+        `  限流窗口: ${config.rateLimit.windowSeconds}s / ${config.rateLimit.maxRequests}次`,
+    );
     console.log(`  密码最小长度: ${config.password.minLength}`);
 };

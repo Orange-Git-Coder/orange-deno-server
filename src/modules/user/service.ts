@@ -36,7 +36,10 @@ const toDTO = (user: UserModel): UserDTO => ({
     updatedAt: user.updatedAt,
 });
 
-const getAllUsers = async (page = 1, pageSize = 10): Promise<PagedResult<UserDTO>> => {
+const getAllUsers = async (
+    page = 1,
+    pageSize = 10,
+): Promise<PagedResult<UserDTO>> => {
     logger.info(`📋 获取用户列表 page=${page} pageSize=${pageSize}`);
     const offset = (page - 1) * pageSize;
     const { count, rows } = await UserModel.findAndCountAll({
@@ -44,37 +47,64 @@ const getAllUsers = async (page = 1, pageSize = 10): Promise<PagedResult<UserDTO
         limit: pageSize,
         offset,
     });
-    return { list: rows.map(toDTO), total: count, page, pageSize, totalPages: Math.ceil(count / pageSize) };
+    return {
+        list: rows.map(toDTO),
+        total: count,
+        page,
+        pageSize,
+        totalPages: Math.ceil(count / pageSize),
+    };
 };
 
 const getUserById = async (id: number): Promise<UserDTO | null> => {
     logger.info(`🔍 查询用户 ID: ${id}`);
     const user = await UserModel.findByPk(id);
-    if (!user) { logger.warn(`⚠️ 用户不存在: ID=${id}`); return null; }
+    if (!user) {
+        logger.warn(`⚠️ 用户不存在: ID=${id}`);
+        return null;
+    }
     return toDTO(user);
 };
 
 const createUser = async (data: {
-    username: string; email: string; password: string; role?: string;
+    username: string;
+    email: string;
+    password: string;
+    role?: string;
 }): Promise<UserDTO> => {
-    logger.info("📝 创建新用户", { username: data.username, email: data.email });
+    logger.info("📝 创建新用户", {
+        username: data.username,
+        email: data.email,
+    });
     const hashedPassword = await bcrypt.hash(data.password, SALT_ROUNDS);
     const user = await UserModel.create({
-        username: data.username, email: data.email,
-        password: hashedPassword, role: data.role || "普通用户",
+        username: data.username,
+        email: data.email,
+        password: hashedPassword,
+        role: data.role || "普通用户",
     });
     return toDTO(user);
 };
 
 const updateUser = async (
     id: number,
-    data: Partial<{ username: string; email: string; password: string; role: string }>
+    data: Partial<
+        { username: string; email: string; password: string; role: string }
+    >,
 ): Promise<UserDTO | null> => {
     logger.info(`✏️ 更新用户 ID: ${id}`);
     const user = await UserModel.findByPk(id);
-    if (!user) { logger.warn(`⚠️ 用户不存在: ID=${id}`); return null; }
+    if (!user) {
+        logger.warn(`⚠️ 用户不存在: ID=${id}`);
+        return null;
+    }
     const updateData = { ...data };
-    if (updateData.password) updateData.password = await bcrypt.hash(updateData.password, SALT_ROUNDS);
+    if (updateData.password) {
+        updateData.password = await bcrypt.hash(
+            updateData.password,
+            SALT_ROUNDS,
+        );
+    }
     await user.update(updateData);
     return toDTO(user);
 };
@@ -82,7 +112,10 @@ const updateUser = async (
 const deleteUser = async (id: number): Promise<boolean> => {
     logger.info(`🗑️ 删除用户 ID: ${id}`);
     const count = await UserModel.destroy({ where: { id } });
-    if (count === 0) { logger.warn(`⚠️ 用户不存在: ID=${id}`); return false; }
+    if (count === 0) {
+        logger.warn(`⚠️ 用户不存在: ID=${id}`);
+        return false;
+    }
     return true;
 };
 
@@ -101,4 +134,12 @@ const getUniqueField = (err: unknown): string => {
     return "数据";
 };
 
-export const userService = { getAllUsers, getUserById, createUser, updateUser, deleteUser, isUniqueError, getUniqueField };
+export const userService = {
+    getAllUsers,
+    getUserById,
+    createUser,
+    updateUser,
+    deleteUser,
+    isUniqueError,
+    getUniqueField,
+};

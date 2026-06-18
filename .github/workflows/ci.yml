@@ -1,0 +1,52 @@
+name: CI
+
+on:
+    push:
+        branches: [main, master]
+    pull_request:
+        branches: [main, master]
+
+jobs:
+    check:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: denoland/setup-deno@v2
+              with:
+                  deno-version: "2.2.x"
+
+            - name: 类型检查
+              run: deno check main.ts
+
+            - name: 格式化检查
+              run: deno fmt --check
+
+            - name: Lint
+              run: deno lint
+
+    test:
+        runs-on: ubuntu-latest
+        needs: check
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: denoland/setup-deno@v2
+              with:
+                  deno-version: "2.2.x"
+
+            - name: 运行测试
+              run: deno test --allow-net --allow-read --allow-write --allow-env tests/
+
+    build:
+        runs-on: ubuntu-latest
+        needs: test
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: denoland/setup-deno@v2
+              with:
+                  deno-version: "2.2.x"
+
+            - name: 构建二进制
+              run: deno compile --allow-net --allow-read --allow-write --allow-env --output dist/orange-server main.ts

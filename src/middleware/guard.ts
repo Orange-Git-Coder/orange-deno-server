@@ -10,7 +10,11 @@
 
 import type { Context, Next } from "hono";
 import { logger } from "../utils/logger.ts";
-import { hasPermission, routeGuards, type Permission } from "../config/permissions.ts";
+import {
+    hasPermission,
+    type Permission,
+    routeGuards,
+} from "../config/permissions.ts";
 import type { JwtPayload } from "./auth.ts";
 
 /**
@@ -28,7 +32,12 @@ const getRole = (c: Context): string | null => {
 const forbidden = (c: Context, message: string) => {
     logger.warn(`403 权限不足: ${message}`);
     return c.json(
-        { code: 403, message: `权限不足: ${message}`, data: null, timestamp: new Date().toISOString() },
+        {
+            code: 403,
+            message: `权限不足: ${message}`,
+            data: null,
+            timestamp: new Date().toISOString(),
+        },
         403 as never,
     );
 };
@@ -68,7 +77,8 @@ export const guardByModule = (moduleName: string) => {
 
         // 匹配路由配置
         const matched = configs.find((cfg) => {
-            const methodMatch = cfg.method === "ALL" || cfg.method === reqMethod;
+            const methodMatch = cfg.method === "ALL" ||
+                cfg.method === reqMethod;
             const pathMatch = matchPath(cfg.path, reqPath);
             return methodMatch && pathMatch;
         });
