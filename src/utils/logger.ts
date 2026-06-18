@@ -2,21 +2,36 @@
  * 日志工具模块
  * 提供统一的日志输出，包含时间戳和日志级别
  * WARN/ERROR 级别输出到 stderr，INFO/DEBUG 输出到 stdout
+ * 支持通过 config.log.level 过滤日志级别
  */
 
+import { config } from "../config/index.ts";
+
 /**
- * 日志级别枚举
+ * 日志级别枚举（数值越大越严重）
  */
 export enum LogLevel {
-    DEBUG = "DEBUG",
-    INFO = "INFO",
-    WARN = "WARN",
-    ERROR = "ERROR",
+    DEBUG = 0,
+    INFO = 1,
+    WARN = 2,
+    ERROR = 3,
 }
+
+/** 级别名称到枚举值的映射 */
+const LEVEL_MAP: Record<string, LogLevel> = {
+    "debug": LogLevel.DEBUG,
+    "info": LogLevel.INFO,
+    "warn": LogLevel.WARN,
+    "error": LogLevel.ERROR,
+};
+
+/** 当前生效的最低日志级别 */
+const getMinLevel = (): LogLevel => {
+    return LEVEL_MAP[config.log.level] ?? LogLevel.INFO;
+};
 
 /**
  * 格式化当前时间戳
- * @returns 格式化后的时间字符串
  */
 const timestamp = (): string => {
     const now = new Date();
@@ -26,17 +41,14 @@ const timestamp = (): string => {
 
 /**
  * 输出日志信息
- * WARN/ERROR 使用 console.error 输出到 stderr
- * INFO/DEBUG 使用 console.log 输出到 stdout
- * @param level - 日志级别
- * @param message - 日志内容
- * @param data - 可选的附加数据
+ * 低于当前配置级别的日志将被过滤
  */
-const log = (level: LogLevel, message: string, data?: unknown): void => {
-    const prefix = `[${timestamp()}] [${level}]`;
-    const output = level === LogLevel.WARN || level === LogLevel.ERROR
-        ? console.error
-        : console.log;
+const log = (level: LogLevel, levelName: string, message: string, data?: unknown): void => {
+    if (level < getMinLevel()) return;
+
+    const prefix = `[${timestamp()}] [${levelName}]`;
+    const output = level >= LogLevel.WARN ? console.error : console.log;
+
     if (data !== undefined) {
         output(`${prefix} ${message}`, data);
     } else {
@@ -45,22 +57,18 @@ const log = (level: LogLevel, message: string, data?: unknown): void => {
 };
 
 /**
- * Logger 对象，提供各种级别的日志方法
+ * Logger 对象
  */
 export const logger = {
-    /** 输出调试信息 */
     debug: (message: string, data?: unknown): void =>
-        log(LogLevel.DEBUG, message, data),
+        log(LogLevel.DEBUG, "DEBUG", message, data),
 
-    /** 输出一般信息 */
     info: (message: string, data?: unknown): void =>
-        log(LogLevel.INFO, message, data),
+        log(LogLevel.INFO, "INFO", message, data),
 
-    /** 输出警告信息 */
     warn: (message: string, data?: unknown): void =>
-        log(LogLevel.WARN, message, data),
+        log(LogLevel.WARN, "WARN", message, data),
 
-    /** 输出错误信息 */
     error: (message: string, data?: unknown): void =>
-        log(LogLevel.ERROR, message, data),
+        log(LogLevel.ERROR, "ERROR", message, data),
 };

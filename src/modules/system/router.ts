@@ -5,8 +5,14 @@
 import { Hono } from "hono";
 import { success, fail } from "../../utils/response.ts";
 import { systemService } from "./service.ts";
+import { authMiddleware } from "../../middleware/auth.ts";
+import { guardByModule } from "../../middleware/guard.ts";
 
 const systemRouter = new Hono();
+
+// JWT 鉴权 + 权限守卫（仅超级管理员可访问）
+systemRouter.use("*", authMiddleware(true));
+systemRouter.use("*", guardByModule("system"));
 
 systemRouter.get("/info", (c) => c.json(success(systemService.getSystemInfo(), "查询系统信息成功")));
 

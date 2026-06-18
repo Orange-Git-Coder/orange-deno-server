@@ -39,8 +39,12 @@ export const config = {
     jwt: {
         /** 签名密钥 */
         secret: "orange-deno-jwt-secret-key",
-        /** Token 有效期（秒），默认 2 小时 */
+        /** Access Token 有效期（秒），默认 2 小时 */
         expiresIn: 7200,
+        /** Refresh Token 密钥（建议与 secret 不同） */
+        refreshSecret: "orange-deno-refresh-secret-key",
+        /** Refresh Token 有效期（秒），默认 7 天 */
+        refreshExpiresIn: 604800,
     },
 
     /** 应用配置 */
@@ -57,6 +61,52 @@ export const config = {
     cors: {
         /** 允许的源，* 表示允许所有 */
         origin: "*",
+        /** 请求体最大大小 */
+        maxBodySize: "10mb" as string,
+    },
+
+    /** 分页配置 */
+    pagination: {
+        /** 默认每页条数 */
+        defaultPageSize: 10,
+        /** 最大每页条数 */
+        maxPageSize: 100,
+    },
+
+    /** 日志配置 */
+    log: {
+        /** 日志级别: debug | info | warn | error */
+        level: "info" as "debug" | "info" | "warn" | "error",
+    },
+
+    /** 密码策略 */
+    password: {
+        /** 最小长度 */
+        minLength: 6,
+        /** 最大长度 */
+        maxLength: 128,
+        /** 是否要求特殊字符 */
+        requireSpecialChar: false,
+        /** 是否要求数字 */
+        requireNumber: false,
+        /** 是否要求大写字母 */
+        requireUppercase: false,
+        /** 最大连续登录失败次数（达到后锁定） */
+        maxLoginAttempts: 5,
+        /** 登录锁定时间（秒） */
+        lockDuration: 900,
+    },
+
+    /** 频率限制 */
+    rateLimit: {
+        /** 是否启用 */
+        enabled: true,
+        /** 时间窗口（秒） */
+        windowSeconds: 60,
+        /** 每窗口最大请求数（全局） */
+        maxRequests: 100,
+        /** 登录接口每窗口最大请求数 */
+        loginMaxRequests: 10,
     },
 } as const;
 
@@ -73,4 +123,8 @@ export const printConfig = (): void => {
     );
     console.log(`  数据库启用: ${config.database.enabled ? "是" : "否"}`);
     console.log(`  CORS 源:   ${config.cors.origin}`);
+    console.log(`  日志级别: ${config.log.level}`);
+    console.log(`  分页大小: ${config.pagination.defaultPageSize} (最大${config.pagination.maxPageSize})`);
+    console.log(`  限流窗口: ${config.rateLimit.windowSeconds}s / ${config.rateLimit.maxRequests}次`);
+    console.log(`  密码最小长度: ${config.password.minLength}`);
 };

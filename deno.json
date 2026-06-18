@@ -13,7 +13,8 @@
         "jose": "npm:jose@^6.2.3",
         "zod": "npm:zod@^3",
         "sequelize": "npm:sequelize@^6",
-        "mysql2": "npm:mysql2@^3"
+        "mysql2": "npm:mysql2@^3",
+        "@hono/zod-openapi": "npm:@hono/zod-openapi@^1"
     },
     "compilerOptions": {
         "lib": ["deno.ns", "dom", "esnext"]

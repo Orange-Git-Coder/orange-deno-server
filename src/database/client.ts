@@ -35,9 +35,11 @@ class DatabaseClient {
             logger.info("✅ 数据库连接成功");
         } catch (err: unknown) {
             this.status = DbStatus.ERROR;
-            const errorMessage = err instanceof Error ? err.message : "未知错误";
-            logger.error(`❌ 数据库连接失败: ${errorMessage}`);
-            throw new DatabaseError(`数据库连接失败: ${errorMessage}`);
+            const details = err instanceof Error
+                ? (err.message ? err.message : `${err.constructor.name}`)
+                : (typeof err === "string" ? err : JSON.stringify(err));
+            logger.error(`❌ 数据库连接失败: ${details}`);
+            throw new DatabaseError(`数据库连接失败: ${details}`);
         }
     };
 

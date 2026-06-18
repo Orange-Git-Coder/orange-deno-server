@@ -1,6 +1,6 @@
 /**
  * JWT 鉴权中间件
- * 从 Authorization header 中提取 Bearer token 并验证
+ * 支持 Access Token + Refresh Token 双 token 机制
  */
 
 import type { Context, Next } from "hono";
@@ -12,30 +12,67 @@ import { logger } from "../utils/logger.ts";
 export interface JwtPayload {
     username: string;
     sub: string;
+    role: string;
+    type: "access" | "refresh";
     iat?: number;
     exp?: number;
 }
 
-const secretKey = new TextEncoder().encode(config.jwt.secret);
+const accessKey = new TextEncoder().encode(config.jwt.secret);
+const refreshKey = new TextEncoder().encode(config.jwt.refreshSecret);
 
 /**
- * 签发 JWT Token
+ * 签发 Access Token
  */
-export const signJwt = async (payload: { username: string; sub: string }): Promise<string> => {
-    return await new SignJWT({ ...payload })
+export const signAccessToken = async (payload: {
+    username: string; sub: string; role: string;
+}): Promise<string> => {
+    return await new SignJWT({ ...payload, type: "access" })
         .setProtectedHeader({ alg: "HS256" })
         .setIssuedAt()
         .setExpirationTime(`${config.jwt.expiresIn}s`)
-        .sign(secretKey);
+        .sign(accessKey);
 };
+
+/**
+ * 签发 Refresh Token
+ */
+export const signRefreshToken = async (payload: {
+    username: string; sub: string; role: string;
+}): Promise<string> => {
+    return await new SignJWT({ ...payload, type: "refresh" })
+        .setProtectedHeader({ alg: "HS256" })
+        .setIssuedAt()
+        .setExpirationTime(`${config.jwt.refreshExpiresIn}s`)
+        .sign(refreshKey);
+};
+
+/**
+ * 签发 JWT Token（兼容旧接口，等同 signAccessToken）
+ */
+export const signJwt = signAccessToken;
 
 /**
  * 验证 JWT Token
  */
 export const verifyJwt = async (token: string): Promise<JwtPayload | null> => {
     try {
-        const { payload } = await jwtVerify(token, secretKey);
+        const { payload } = await jwtVerify(token, accessKey);
         return payload as unknown as JwtPayload;
+    } catch {
+        return null;
+    }
+};
+
+/**
+ * 验证 Refresh Token
+ */
+export const verifyRefreshToken = async (token: string): Promise<JwtPayload | null> => {
+    try {
+        const { payload } = await jwtVerify(token, refreshKey);
+        const p = payload as unknown as JwtPayload;
+        if (p.type !== "refresh") return null;
+        return p;
     } catch {
         return null;
     }
@@ -59,7 +96,7 @@ export const authMiddleware = (required = true) => {
                         data: null,
                         timestamp: new Date().toISOString(),
                     },
-                    401 as never
+                    401 as never,
                 );
             }
             await next();
@@ -78,7 +115,7 @@ export const authMiddleware = (required = true) => {
                     data: null,
                     timestamp: new Date().toISOString(),
                 },
-                401 as never
+                401 as never,
             );
         }
 

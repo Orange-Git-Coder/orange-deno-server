@@ -8,7 +8,9 @@ import { z } from "zod";
 import { logger } from "../../utils/logger.ts";
 import { success, fail, error } from "../../utils/response.ts";
 import { authMiddleware } from "../../middleware/auth.ts";
+import { guardByModule } from "../../middleware/guard.ts";
 import { userService } from "./service.ts";
+import { config } from "../../config/index.ts";
 
 const userRouter = new Hono();
 
@@ -27,11 +29,13 @@ const updateUserSchema = z.object({
 });
 
 userRouter.use("*", authMiddleware(true));
+userRouter.use("*", guardByModule("user"));
 
 userRouter.get("/", async (c) => {
     try {
+        const { defaultPageSize, maxPageSize } = config.pagination;
         const page = Math.max(1, Number(c.req.query("page")) || 1);
-        const pageSize = Math.min(100, Math.max(1, Number(c.req.query("pageSize")) || 10));
+        const pageSize = Math.min(maxPageSize, Math.max(1, Number(c.req.query("pageSize")) || defaultPageSize));
         const result = await userService.getAllUsers(page, pageSize);
         return c.json(success(result, "查询用户列表成功"));
     } catch (err: unknown) {

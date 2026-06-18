@@ -110,10 +110,71 @@ app: { name: "orange-deno-server", env: "development", debug: true },
 | `deno task start` | 生产模式 |
 | `deno task build` | 编译为独立可执行文件 → `dist/orange-server` |
 | `deno task test` | 运行测试 |
+| `deno task gen:module` | CRUD 模板生成器（一键生成 Model + Service + Router） |
 
 ## 📦 新增模块
 
-新增模块无需修改任何配置文件，只需在 `src/modules/` 下创建目录：
+### 方式一：CRUD 模板生成器（推荐）
+
+通过命令行一键生成完整 CRUD 模块，包含 Model、Service、Router，并自动注册：
+
+```bash
+# 语法
+deno task gen:module <模块名> --fields "字段定义"
+
+# 示例：创建产品模块
+deno task gen:module product --fields "name:string:required,price:float,description:text:optional,categoryId:number"
+```
+
+**字段格式：** `name:type[:required|optional][:unique][:default=值]`
+
+**支持的类型：**
+
+| 类型 | 对应 SQL | Zod 校验 |
+|------|----------|----------|
+| `string` | STRING | `z.string()` |
+| `number` / `int` / `integer` | INTEGER | `z.number().int()` |
+| `float` / `decimal` | FLOAT | `z.number()` |
+| `text` | TEXT | `z.string()` |
+| `boolean` / `bool` | BOOLEAN | `z.boolean()` |
+| `date` | DATE | `z.string().datetime()` |
+| `json` | JSON | `z.record(z.unknown())` |
+
+**修饰符：**
+
+| 修饰符 | 说明 |
+|--------|------|
+| `required` | 字段必填，allowNull: false |
+| `optional` | 字段可选（默认行为），allowNull: true |
+| `unique` | 唯一约束，自动生成唯一冲突处理 |
+| `default=值` | 设置默认值 |
+
+**更多示例：**
+
+```bash
+# 带唯一约束的分类
+deno task gen:module category --fields "name:string:required:unique,sort:number"
+
+# 布尔字段 + 默认值
+deno task gen:module task --fields "title:string:required,done:boolean:default=false"
+
+# JSON 配置字段
+deno task gen:module config --fields "key:string:required:unique,value:json,remark:text:optional"
+```
+
+运行后自动生成：
+
+- `src/database/models/{name}.ts` — Sequelize 模型
+- `src/database/models.ts` — 追加 import + re-export + init 注册
+- `src/modules/{name}/service.ts` — CRUD 服务层（分页 + 唯一约束处理）
+- `src/modules/{name}/router.ts` — 路由层（GET/POST/PUT/DELETE + Zod 校验 + JWT + 权限守卫）
+- `src/modules/index.ts` — 追加静态路由注册
+
+API 自动挂载到 `/api/{name}`，生成器具有**幂等性**，重复执行不会重复注册。
+
+### 方式二：手动创建
+
+在 `src/modules/` 下创建目录：
 
 ```
 src/modules/
@@ -122,21 +183,7 @@ src/modules/
     └── service.ts      ← 业务逻辑
 ```
 
-如需数据库表，在 `src/database/models/` 下新建 Model 文件，并在 `src/database/models.ts` 中追加 import + re-export + init 注册：
-
-```ts
-// ① src/database/models/article.ts — 定义 Model + init 函数
-export class ArticleModel extends Model<...> { ... }
-export const initArticleModel = (sequelize: Sequelize): void => { ... }
-
-// ② src/database/models.ts — 追加 3 行
-import { initArticleModel } from "./models/article.ts";
-export { ArticleModel } from "./models/article.ts";
-// modelInitializers 数组追加: (s) => initArticleModel(s),
-
-// ③ 业务模块从统一入口导入
-import { ArticleModel } from "../../database/models.ts";
-```
+如需数据库表，在 `src/database/models/` 下新建 Model 文件，并在 `src/database/models.ts` 中追加 import + re-export + init 注册。
 
 启动时自动扫描并注册到 `/api/article`，日志输出：`✅ 自动注册模块路由: /api/article`
 
