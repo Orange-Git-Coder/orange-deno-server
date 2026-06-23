@@ -11,6 +11,10 @@ dist/
 # Test coverage
 cov_profile/
 
+# Runtime artifacts
+logs/
+data/
+
 # OS
 .DS_Store
 Thumbs.db

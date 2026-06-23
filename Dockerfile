@@ -3,7 +3,7 @@
 # 运行: docker run -p 3000:3000 orange-server
 
 # ============ 编译阶段 ============
-FROM denoland/deno:2.2.11 AS builder
+FROM denoland/deno:2.8.1 AS builder
 
 WORKDIR /app
 
@@ -13,13 +13,13 @@ RUN deno cache deno.json
 
 # 复制源码并做类型检查
 COPY . .
-RUN deno check main.ts
+RUN deno task check
 
 # 编译为独立可执行文件
-RUN deno compile --allow-net --allow-read --allow-write --allow-env --output /app/orange-server main.ts
+RUN deno task build:bin
 
 # ============ 运行阶段 ============
-FROM denoland/deno:distroless-2.2.11 AS runner
+FROM denoland/deno:distroless-2.8.1 AS runner
 
 WORKDIR /app
 
@@ -30,7 +30,7 @@ RUN addgroup --gid 1000 appgroup && adduser --uid 1000 --gid 1000 appuser
 RUN mkdir -p /app/logs && chown -R appuser:appgroup /app
 
 # 从编译阶段复制产物
-COPY --from=builder /app/orange-server /app/orange-server
+COPY --from=builder /app/dist/bin/orange-server /app/orange-server
 
 # 使用非 root 用户
 USER appuser

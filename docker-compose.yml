@@ -1,80 +1,80 @@
 version: "3.8"
 
 services:
-  app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: orange-server
-    ports:
-      - "3000:3000"
-    environment:
-      - DENO_ENV=production
-    depends_on:
-      mysql:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    restart: unless-stopped
-    volumes:
-      - ./logs:/app/logs
-      # 如需开发热重载，替换 command 并挂载源码:
-      # - ./src:/app/src:ro
-    networks:
-      - orange-net
-    # 资源限制（可选）
-    # deploy:
-    #   resources:
-    #     limits:
-    #       memory: 256M
-    #       cpus: "0.5"
+    app:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        container_name: orange-server
+        ports:
+            - "3000:3000"
+        environment:
+            - DENO_ENV=production
+        depends_on:
+            mysql:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+        restart: unless-stopped
+        volumes:
+            - ./logs:/app/logs
+            # 如需开发热重载，替换 command 并挂载源码:
+            # - ./src:/app/src:ro
+        networks:
+            - orange-net
+        # 资源限制（可选）
+        # deploy:
+        #   resources:
+        #     limits:
+        #       memory: 256M
+        #       cpus: "0.5"
 
-  mysql:
-    image: mysql:8.0
-    container_name: orange-mysql
-    ports:
-      - "3306:3306"
-    environment:
-      MYSQL_ROOT_PASSWORD: ServBay.dev
-      MYSQL_DATABASE: orange_deno
-    volumes:
-      - mysql_data:/var/lib/mysql
-      - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-    command:
-      - --character-set-server=utf8mb4
-      - --collation-server=utf8mb4_unicode_ci
-      - --default-authentication-plugin=mysql_native_password
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
-    restart: unless-stopped
-    networks:
-      - orange-net
+    mysql:
+        image: mysql:8.0
+        container_name: orange-mysql
+        ports:
+            - "3306:3306"
+        environment:
+            MYSQL_ROOT_PASSWORD: ServBay.dev
+            MYSQL_DATABASE: orange_deno
+        volumes:
+            - mysql_data:/var/lib/mysql
+            - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+        command:
+            - --character-set-server=utf8mb4
+            - --collation-server=utf8mb4_unicode_ci
+            - --default-authentication-plugin=mysql_native_password
+        healthcheck:
+            test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+            start_period: 30s
+        restart: unless-stopped
+        networks:
+            - orange-net
 
-  redis:
-    image: redis:7-alpine
-    container_name: orange-redis
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
-      start_period: 10s
-    restart: unless-stopped
-    networks:
-      - orange-net
+    redis:
+        image: redis:7-alpine
+        container_name: orange-redis
+        ports:
+            - "6379:6379"
+        volumes:
+            - redis_data:/data
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 10s
+            timeout: 3s
+            retries: 5
+            start_period: 10s
+        restart: unless-stopped
+        networks:
+            - orange-net
 
 volumes:
-  mysql_data:
-  redis_data:
+    mysql_data:
+    redis_data:
 
 networks:
-  orange-net:
-    driver: bridge
+    orange-net:
+        driver: bridge

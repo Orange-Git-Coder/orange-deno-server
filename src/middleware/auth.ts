@@ -7,7 +7,8 @@ import type { Context, Next } from "hono";
 import { jwtVerify, SignJWT } from "jose";
 import { config } from "../config/index.ts";
 import { logger } from "../utils/logger.ts";
-import { isBlacklisted } from "./token-blacklist.ts";
+import { ts } from "../utils/response.ts";
+import { isBlacklistedByPayload } from "./token-blacklist.ts";
 
 /** JWT Payload 类型 */
 export interface JwtPayload {
@@ -70,6 +71,25 @@ export const verifyJwt = async (token: string): Promise<JwtPayload | null> => {
 };
 
 /**
+ * 验证 Access Token，并检查是否已被注销
+ */
+export const validateAccessToken = async (
+    token: string,
+): Promise<JwtPayload | null> => {
+    const payload = await verifyJwt(token);
+    if (!payload || payload.type !== "access") {
+        return null;
+    }
+
+    const blacklisted = await isBlacklistedByPayload(payload);
+    if (blacklisted) {
+        return null;
+    }
+
+    return payload;
+};
+
+/**
  * 验证 Refresh Token
  */
 export const verifyRefreshToken = async (
@@ -101,7 +121,7 @@ export const authMiddleware = (required = true) => {
                         code: 401,
                         message: "未授权访问，请先登录",
                         data: null,
-                        timestamp: new Date().toISOString(),
+                        timestamp: ts(),
                     },
                     401 as never,
                 );
@@ -112,8 +132,23 @@ export const authMiddleware = (required = true) => {
 
         const token = authHeader.slice(7);
 
-        // 检查 token 黑名单
-        const blacklisted = await isBlacklisted(token);
+        // 1) 一次 JWT 验证（verifyJwt 不查黑名单）
+        const payload = await verifyJwt(token);
+        if (!payload || payload.type !== "access") {
+            logger.warn("401 Token 无效或已过期");
+            return c.json(
+                {
+                    code: 401,
+                    message: "Token 无效或已过期，请重新登录",
+                    data: null,
+                    timestamp: ts(),
+                },
+                401 as never,
+            );
+        }
+
+        // 2) 用已验证的 payload 查黑名单（跳过重复 jwtVerify）
+        const blacklisted = await isBlacklistedByPayload(payload);
         if (blacklisted) {
             logger.warn("401 Token 已被注销");
             return c.json(
@@ -121,22 +156,7 @@ export const authMiddleware = (required = true) => {
                     code: 401,
                     message: "Token 已登出，请重新登录",
                     data: null,
-                    timestamp: new Date().toISOString(),
-                },
-                401 as never,
-            );
-        }
-
-        const payload = await verifyJwt(token);
-
-        if (!payload) {
-            logger.warn("401 Token 无效或已过期");
-            return c.json(
-                {
-                    code: 401,
-                    message: "Token 无效或已过期，请重新登录",
-                    data: null,
-                    timestamp: new Date().toISOString(),
+                    timestamp: ts(),
                 },
                 401 as never,
             );

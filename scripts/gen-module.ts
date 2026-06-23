@@ -4,6 +4,7 @@
  *
  * 用法示例:
  *   deno task gen:module product --fields "name:string:required,price:number,description:text:optional,categoryId:number"
+ *   deno task gen:module product --fields "..." --dialect mongodb
  *
  * 字段格式:  name:type[:required|optional][:unique][:default=值]
  *
@@ -230,9 +231,7 @@ const generateModel = (cfg: ModuleConfig): string => {
                 parts.push(`                type: ${f.seqType},`);
             }
             parts.push(
-                `                allowNull: ${
-                    f.isOptional ? "true" : "false"
-                },`,
+                `                allowNull: ${f.isOptional ? "true" : "false"},`,
             );
             if (f.unique) {
                 parts.push(`                unique: true,`);
@@ -248,9 +247,7 @@ const generateModel = (cfg: ModuleConfig): string => {
                     );
                 } else if (f.isNumber) {
                     parts.push(
-                        `                defaultValue: ${
-                            Number(f.defaultValue)
-                        },`,
+                        `                defaultValue: ${Number(f.defaultValue)},`,
                     );
                 } else {
                     parts.push(
@@ -282,9 +279,8 @@ export class ${className}Model
     implements ${className}Attributes {
     declare id: number;
 ${
-        fields.filter((f) => f.name !== "id").map((f) =>
-            `    declare ${f.name}: ${f.tsType};`
-        ).join("\n")
+        fields.filter((f) => f.name !== "id").map((f) => `    declare ${f.name}: ${f.tsType};`)
+            .join("\n")
     }
     declare readonly createdAt: Date;
     declare readonly updatedAt: Date;
@@ -312,8 +308,8 @@ ${fieldDefs}
 `;
 };
 
-/** 生成 Service 文件内容 */
-const generateService = (cfg: ModuleConfig): string => {
+/** 生成 Sequelize Service 文件内容 */
+const generateServiceSequelize = (cfg: ModuleConfig): string => {
     const { className, fields, name } = cfg;
 
     // 去掉 id 后的字段
@@ -653,10 +649,8 @@ const updateModelsRegistry = (cfg: ModuleConfig): void => {
     const lines = Deno.readTextFileSync(modelsPath).split("\n");
     const newLines: string[] = [];
 
-    const importLine =
-        `import { init${cfg.className}Model } from "./models/${cfg.name}.ts";`;
-    const exportModelLine =
-        `export { ${cfg.className}Model } from "./models/${cfg.name}.ts";`;
+    const importLine = `import { init${cfg.className}Model } from "./models/${cfg.name}.ts";`;
+    const exportModelLine = `export { ${cfg.className}Model } from "./models/${cfg.name}.ts";`;
     const exportAttrLine =
         `export type { ${cfg.className}Attributes } from "./models/${cfg.name}.ts";`;
     const initLine = `    (s) => init${cfg.className}Model(s),`;
@@ -730,8 +724,7 @@ const updateModuleRegistry = (cfg: ModuleConfig): void => {
     const lines = Deno.readTextFileSync(indexPath).split("\n");
     const newLines: string[] = [];
 
-    const importLine =
-        `import ${cfg.name}Router from "./${cfg.name}/router.ts";`;
+    const importLine = `import ${cfg.name}Router from "./${cfg.name}/router.ts";`;
     const entryLine = `    { name: "${cfg.name}", router: ${cfg.name}Router },`;
 
     // 幂等检查
@@ -740,8 +733,7 @@ const updateModuleRegistry = (cfg: ModuleConfig): void => {
         return;
     }
 
-    let section: "before_imports" | "imports" | "before_array" | "in_array" =
-        "before_imports";
+    let section: "before_imports" | "imports" | "before_array" | "in_array" = "before_imports";
 
     for (const line of lines) {
         if (section === "before_imports") {
@@ -781,9 +773,11 @@ const updateModuleRegistry = (cfg: ModuleConfig): void => {
 
 const main = async (): Promise<void> => {
     const flags = parse(Deno.args, {
-        string: ["name", "fields"],
-        alias: { n: "name", f: "fields" },
+        string: ["name", "fields", "dialect"],
+        alias: { n: "name", f: "fields", d: "dialect" },
     });
+
+    const dialect = (flags.dialect || "mysql") as "mysql" | "sqlite" | "mongodb";
 
     // 支持 --name xxx 或位置参数
     const moduleName = (flags.name || (flags._ && flags._[0]?.toString()))
@@ -802,6 +796,14 @@ const main = async (): Promise<void> => {
         console.log("示例:");
         console.log(
             '  deno task gen:module product --fields "name:string:required,price:float,description:text:optional"',
+        );
+        console.log(
+            '  deno task gen:module product --fields "..." --dialect mongodb',
+        );
+        console.log("");
+        console.log("可选参数:");
+        console.log(
+            "  --dialect  数据库方言: mysql (默认), sqlite, mongodb",
         );
         console.log("");
         console.log(
@@ -844,6 +846,7 @@ const main = async (): Promise<void> => {
     console.log(`  模块名:   ${cfg.name}`);
     console.log(`  类名:     ${cfg.className}`);
     console.log(`  表名:     ${cfg.tableName}`);
+    console.log(`  方言:     ${dialect}`);
     console.log(`  字段数:   ${cfg.fields.length}`);
     for (const f of cfg.fields) {
         const flags: string[] = [];
@@ -852,36 +855,50 @@ const main = async (): Promise<void> => {
         if (f.unique) flags.push("唯一");
         if (f.defaultValue) flags.push(`默认=${f.defaultValue}`);
         console.log(
-            `    - ${f.name}: ${f.sqlType}${
-                flags.length ? " (" + flags.join(", ") + ")" : ""
-            }`,
+            `    - ${f.name}: ${f.sqlType}${flags.length ? " (" + flags.join(", ") + ")" : ""}`,
         );
     }
     console.log("");
 
-    // 1. 创建 model 文件
-    const modelDir = new URL("../src/database/models/", import.meta.url);
-    await ensureDir(modelDir);
-    const modelContent = generateModel(cfg);
-    Deno.writeTextFileSync(new URL(`./${cfg.name}.ts`, modelDir), modelContent);
-    console.log(`✅ 已创建模型文件: src/database/models/${cfg.name}.ts`);
+    // 1. 创建 model / collection 文件
+    if (dialect === "mongodb") {
+        const mongoDir = new URL("../src/database/mongodb/collections/", import.meta.url);
+        await ensureDir(mongoDir);
+        const mongoContent = generateMongoCollection(cfg);
+        Deno.writeTextFileSync(new URL(`./${cfg.name}.ts`, mongoDir), mongoContent);
+        console.log(`✅ 已创建 MongoDB 集合: src/database/mongodb/collections/${cfg.name}.ts`);
+        updateMongoRegistry(cfg);
+    } else {
+        const modelDir = new URL("../src/database/models/", import.meta.url);
+        await ensureDir(modelDir);
+        const modelContent = generateModel(cfg);
+        Deno.writeTextFileSync(new URL(`./${cfg.name}.ts`, modelDir), modelContent);
+        console.log(`✅ 已创建模型文件: src/database/models/${cfg.name}.ts`);
+        updateModelsRegistry(cfg);
+    }
 
-    // 2. 更新模型注册表
-    updateModelsRegistry(cfg);
-
-    // 3. 创建 service 文件
+    // 2. 创建 service 文件（分发器 + Sequelize 实现 + MongoDB 实现）
     const serviceDir = new URL(`../src/modules/${cfg.name}/`, import.meta.url);
     await ensureDir(serviceDir);
-    const serviceContent = generateService(cfg);
-    Deno.writeTextFileSync(new URL(`./service.ts`, serviceDir), serviceContent);
-    console.log(`✅ 已创建服务文件: src/modules/${cfg.name}/service.ts`);
+    // 分发器
+    const dispatcherContent = generateServiceDispatcher(cfg);
+    Deno.writeTextFileSync(new URL(`./service.ts`, serviceDir), dispatcherContent);
+    console.log(`✅ 已创建服务分发器: src/modules/${cfg.name}/service.ts`);
+    // Sequelize 实现
+    const seqServiceContent = generateServiceSequelize(cfg);
+    Deno.writeTextFileSync(new URL(`./service.sequelize.ts`, serviceDir), seqServiceContent);
+    console.log(`✅ 已创建 Sequelize 服务: src/modules/${cfg.name}/service.sequelize.ts`);
+    // MongoDB 实现
+    const mongoServiceContent = generateServiceMongo(cfg);
+    Deno.writeTextFileSync(new URL(`./service.mongodb.ts`, serviceDir), mongoServiceContent);
+    console.log(`✅ 已创建 MongoDB 服务: src/modules/${cfg.name}/service.mongodb.ts`);
 
-    // 4. 创建 router 文件
+    // 3. 创建 router 文件
     const routerContent = generateRouter(cfg);
     Deno.writeTextFileSync(new URL(`./router.ts`, serviceDir), routerContent);
     console.log(`✅ 已创建路由文件: src/modules/${cfg.name}/router.ts`);
 
-    // 5. 更新模块注册表
+    // 4. 更新模块注册表
     updateModuleRegistry(cfg);
 
     console.log("");

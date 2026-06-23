@@ -10,7 +10,7 @@ const bootstrap = async (): Promise<void> => {
     console.log("");
     console.log("╔══════════════════════════════════════════╗");
     console.log("║       🍊 orange-deno-server              ║");
-    console.log("║       Deno + Hono Web 服务框架            ║");
+    console.log("║       Deno + Hono Web 服务框架           ║");
     console.log("╚══════════════════════════════════════════╝");
     console.log("");
 

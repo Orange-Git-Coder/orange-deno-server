@@ -2,7 +2,9 @@
     "tasks": {
         "dev": "deno run --watch --allow-net --allow-read --allow-write --allow-env main.ts",
         "start": "deno run --allow-net --allow-read --allow-write --allow-env main.ts",
-        "build": "deno compile --allow-net --allow-read --allow-write --allow-env --output dist/orange-server main.ts",
+        "build": "deno task build:bin && deno task build:js",
+        "build:bin": "deno compile --allow-net --allow-read --allow-write --allow-env --output dist/bin/orange-server main.ts",
+        "build:js": "deno bundle --platform=deno --output dist/js/main.js main.ts",
         "test": "deno test --allow-net --allow-read --allow-write --allow-env tests/",
         "test:coverage": "deno test --allow-net --allow-read --allow-write --allow-env --coverage=cov_profile tests/ && deno coverage cov_profile",
         "gen:module": "deno run --allow-read --allow-write scripts/gen-module.ts",
@@ -18,6 +20,8 @@
         "zod": "npm:zod@^3",
         "sequelize": "npm:sequelize@^6",
         "mysql2": "npm:mysql2@^3",
+        "sqlite3": "npm:sqlite3@^5",
+        "mongodb": "npm:mongodb@^6",
         "@db/redis": "jsr:@db/redis@^0"
     },
     "compilerOptions": {

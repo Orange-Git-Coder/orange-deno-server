@@ -14,7 +14,7 @@ import { config } from "../config/index.ts";
 
 let redisClient: Redis | null = null;
 let redisConnected = false;
-let pingTimer: number | null = null;
+let pingTimer: ReturnType<typeof setInterval> | null = null;
 
 // ========== 生命周期 ==========
 
@@ -56,14 +56,12 @@ export const connectRedis = async (): Promise<void> => {
 /** Ping 保活（每 30 秒） */
 const startPing = (): void => {
     stopPing();
-    pingTimer = setInterval(async () => {
+    pingTimer = setInterval(() => {
         if (!redisClient || !redisConnected) return;
-        try {
-            await redisClient.ping();
-        } catch {
+        redisClient.ping().catch(() => {
             logger.warn("⚠️ Redis Ping 失败，标记为不可用");
             redisConnected = false;
-        }
+        });
     }, 30_000);
 };
 
@@ -81,7 +79,7 @@ export const getRedis = (): Redis | null => redisConnected ? redisClient : null;
 export const isRedisAvailable = (): boolean => redisConnected;
 
 /** 关闭 Redis 连接 */
-export const closeRedis = async (): Promise<void> => {
+export const closeRedis = (): void => {
     stopPing();
     if (redisClient) {
         try {

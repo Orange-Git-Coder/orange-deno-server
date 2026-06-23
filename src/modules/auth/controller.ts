@@ -5,10 +5,11 @@
 import { type Context } from "hono";
 import { z } from "zod";
 import { logger } from "../../utils/logger.ts";
-import { fail, success } from "../../utils/response.ts";
+import { fail, success, zodMsg } from "../../utils/response.ts";
 import { authService, validatePasswordStrength } from "./service.ts";
 import { userService } from "../user/service.ts";
 import { config } from "../../config/index.ts";
+import { validateAccessToken } from "../../middleware/auth.ts";
 
 const loginSchema = z.object({
     username: z.string().min(1, "用户名不能为空"),
@@ -24,7 +25,6 @@ const registerSchema = z.object({
             config.password.minLength,
             `密码至少${config.password.minLength}个字符`,
         ),
-    role: z.string().optional(),
 });
 
 const refreshSchema = z.object({
@@ -38,16 +38,18 @@ class AuthController {
             const body = await c.req.json();
             const parsed = registerSchema.safeParse(body);
             if (!parsed.success) {
-                const msg = parsed.error.errors.map((e) => e.message).join(
-                    "; ",
-                );
-                return c.json(fail(msg), 400);
+                return c.json(fail(zodMsg(parsed.error)), 400);
             }
 
             const pwError = validatePasswordStrength(parsed.data.password);
             if (pwError) return c.json(fail(pwError), 400);
 
-            const newUser = await userService.createUser(parsed.data);
+            const newUser = await userService.createUser({
+                username: parsed.data.username,
+                email: parsed.data.email,
+                password: parsed.data.password,
+                role: "普通用户",
+            });
             logger.info(`✅ 新用户注册成功: ${newUser.username}`);
             return c.json(success(newUser, "注册成功"), 201);
         } catch (err: unknown) {
@@ -67,10 +69,7 @@ class AuthController {
             const body = await c.req.json();
             const parsed = loginSchema.safeParse(body);
             if (!parsed.success) {
-                const msg = parsed.error.errors.map((e) => e.message).join(
-                    "; ",
-                );
-                return c.json(fail(msg), 400);
+                return c.json(fail(zodMsg(parsed.error)), 400);
             }
             const result = await authService.login(
                 parsed.data.username,
@@ -78,7 +77,7 @@ class AuthController {
             );
             if ("error" in result) return c.json(fail(result.error), 400);
             return c.json(success(result, "登录成功"));
-        } catch (err: unknown) {
+        } catch (_err: unknown) {
             return c.json(fail("登录失败"), 400);
         }
     }
@@ -89,15 +88,12 @@ class AuthController {
             const body = await c.req.json();
             const parsed = refreshSchema.safeParse(body);
             if (!parsed.success) {
-                const msg = parsed.error.errors.map((e) => e.message).join(
-                    "; ",
-                );
-                return c.json(fail(msg), 400);
+                return c.json(fail(zodMsg(parsed.error)), 400);
             }
             const result = await authService.refresh(parsed.data.refreshToken);
             if ("error" in result) return c.json(fail(result.error), 401);
             return c.json(success(result, "Token 刷新成功"));
-        } catch (err: unknown) {
+        } catch (_err: unknown) {
             return c.json(fail("Token 刷新失败"), 500);
         }
     }
@@ -105,13 +101,11 @@ class AuthController {
     /** POST /api/auth/logout - 用户登出（加入黑名单） */
     async logout(c: Context): Promise<Response> {
         try {
-            const body = await c.req.json();
-            const token = (body.token as string) ||
-                (c.get("accessToken") as string) || "";
+            const token = (c.get("accessToken") as string) || "";
             await authService.logout(token);
             return c.json(success(null, "登出成功"));
         } catch {
-            return c.json(success(null, "登出成功"));
+            return c.json(fail("登出失败"), 500);
         }
     }
 
@@ -120,14 +114,15 @@ class AuthController {
         const token = c.req.query("token");
         if (!token) return c.json(fail("token 参数不能为空"), 400);
         try {
-            const isValid = await authService.verifyToken(token);
+            const payload = await validateAccessToken(token);
+            const isValid = payload !== null;
             return c.json(
                 success(
                     { valid: isValid },
                     isValid ? "Token 验证成功" : "Token 无效",
                 ),
             );
-        } catch (err: unknown) {
+        } catch (_err: unknown) {
             return c.json(fail("Token 验证失败"), 500);
         }
     }

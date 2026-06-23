@@ -10,7 +10,23 @@
  *   deno task test              — 运行全部测试
  *   deno task test:coverage     — 运行 + 覆盖率报告
  */
-import { assertEquals, assertExists, assertNotEquals } from "jsr:@std/assert";
+import { assertEquals, assertExists } from "jsr:@std/assert";
+import { Hono } from "hono";
+
+const restore = (target: Record<string, unknown>, key: string, value: unknown) => {
+    target[key] = value;
+};
+
+const jsonRequest = (path: string, body: unknown, init: RequestInit = {}) => {
+    return new Request(`http://localhost${path}`, {
+        method: init.method ?? "POST",
+        headers: {
+            "Content-Type": "application/json",
+            ...(init.headers ?? {}),
+        },
+        body: JSON.stringify(body),
+    });
+};
 
 // ========== 冒烟测试（确保应用可正常启动） ==========
 
@@ -60,7 +76,6 @@ Deno.test("[错误] AppError 及其子类正常创建", async () => {
         ErrorCode,
     } = await import("../src/utils/errors.ts");
 
-    // 基类
     const base = new AppError("测试错误", 400, 1001);
     assertEquals(base.statusCode, 400);
     assertEquals(base.errorCode, 1001);
@@ -68,7 +83,6 @@ Deno.test("[错误] AppError 及其子类正常创建", async () => {
     assertExists(base.timestamp);
     assertEquals(base.name, "AppError");
 
-    // 子类
     assertEquals(new ValidationError("校验失败").statusCode, 400);
     assertEquals(new ValidationError().errorCode, ErrorCode.VALIDATION);
 
@@ -90,11 +104,9 @@ Deno.test("[错误] AppError 及其子类正常创建", async () => {
         "请求过于频繁，请在 30 秒后重试",
     );
 
-    // ErrorCode 常量
     assertEquals(ErrorCode.SUCCESS, 0);
     assertEquals(ErrorCode.DATABASE, 5001);
 
-    // toJSON
     const json = new ValidationError("用户名不能为空").toJSON();
     assertEquals(json.code, 400);
     assertEquals(json.message, "用户名不能为空");
@@ -197,8 +209,9 @@ Deno.test("[数据库] DatabaseClient 状态枚举正确", async () => {
 // ========== Redis ==========
 
 Deno.test("[Redis] Redis 模块函数可正常导入", async () => {
-    const { connectRedis, getRedis, isRedisAvailable, closeRedis } =
-        await import("../src/database/redis.ts");
+    const { connectRedis, getRedis, isRedisAvailable, closeRedis } = await import(
+        "../src/database/redis.ts"
+    );
     assertEquals(typeof connectRedis, "function");
     assertEquals(typeof getRedis, "function");
     assertEquals(typeof isRedisAvailable, "function");
@@ -214,4 +227,167 @@ Deno.test("[日志] Logger 模块可正常导入", async () => {
     assertEquals(typeof logger.warn, "function");
     assertEquals(typeof logger.error, "function");
     assertEquals(typeof closeLogger, "function");
+});
+
+// ========== Auth Behavior ==========
+
+Deno.test("[认证] register 忽略客户端传入的高权限角色", async () => {
+    const { authController } = await import("../src/modules/auth/controller.ts");
+    const { userService } = await import("../src/modules/user/service.ts");
+
+    const originalCreateUser = userService.createUser;
+    let receivedRole: string | undefined;
+
+    userService.createUser = async (data: {
+        username: string;
+        email: string;
+        password: string;
+        role?: string;
+    }) => {
+        receivedRole = data.role;
+        return {
+            id: 1,
+            username: data.username,
+            email: data.email,
+            role: data.role ?? "普通用户",
+            createdAt: new Date(),
+            updatedAt: new Date(),
+        };
+    };
+
+    try {
+        const app = new Hono();
+        app.post("/auth/register", (c) => authController.register(c));
+
+        const response = await app.request(
+            jsonRequest("/auth/register", {
+                username: "tester",
+                email: "tester@example.com",
+                password: "secure123",
+                role: "超级管理员",
+            }),
+        );
+        const body = await response.json();
+
+        assertEquals(response.status, 201);
+        assertEquals(body.code, 0);
+        assertEquals(receivedRole, "普通用户");
+        assertEquals(body.data.role, "普通用户");
+    } finally {
+        restore(
+            userService as unknown as Record<string, unknown>,
+            "createUser",
+            originalCreateUser,
+        );
+    }
+});
+
+Deno.test("[认证] logout 需要 Authorization header", async () => {
+    const authRouter = (await import("../src/modules/auth/router.ts")).default;
+
+    const response = await authRouter.request(
+        new Request("http://localhost/logout", { method: "POST" }),
+    );
+    const body = await response.json();
+
+    assertEquals(response.status, 401);
+    assertEquals(body.code, 401);
+});
+
+Deno.test("[认证] verify 会识别已加入黑名单的 access token", async () => {
+    const { authController } = await import("../src/modules/auth/controller.ts");
+    const { signAccessToken } = await import("../src/middleware/auth.ts");
+    const { blacklistToken } = await import("../src/middleware/token-blacklist.ts");
+
+    const token = await signAccessToken({
+        username: "tester",
+        sub: "101",
+        role: "普通用户",
+    });
+    await blacklistToken(token);
+
+    const app = new Hono();
+    app.get("/auth/verify", (c) => authController.verify(c));
+
+    const response = await app.request(
+        new Request(`http://localhost/auth/verify?token=${token}`),
+    );
+    const body = await response.json();
+
+    assertEquals(response.status, 200);
+    assertEquals(body.code, 0);
+    assertEquals(body.data.valid, false);
+});
+
+Deno.test("[认证] refresh 会回查最新用户状态", async () => {
+    const { authService } = await import("../src/modules/auth/service.ts");
+    const { signRefreshToken, verifyJwt } = await import(
+        "../src/middleware/auth.ts"
+    );
+    const { userService } = await import("../src/modules/user/service.ts");
+
+    const originalGetUserRecordById = userService.getUserRecordById;
+    userService.getUserRecordById = async (id: number) =>
+        ({
+            id,
+            username: "fresh-user",
+            email: "fresh@example.com",
+            password: "hashed",
+            role: "管理员",
+            createdAt: new Date(),
+            updatedAt: new Date(),
+        }) as never;
+
+    try {
+        const refreshToken = await signRefreshToken({
+            username: "stale-user",
+            sub: "7",
+            role: "普通用户",
+        });
+
+        const result = await authService.refresh(refreshToken);
+        if ("error" in result) {
+            throw new Error(`unexpected refresh failure: ${result.error}`);
+        }
+
+        const payload = await verifyJwt(result.accessToken);
+        assertExists(payload);
+        assertEquals(payload.username, "fresh-user");
+        assertEquals(payload.role, "管理员");
+    } finally {
+        restore(
+            userService as unknown as Record<string, unknown>,
+            "getUserRecordById",
+            originalGetUserRecordById,
+        );
+    }
+});
+
+Deno.test("[认证] 用户不存在时 refresh 失败", async () => {
+    const { authService } = await import("../src/modules/auth/service.ts");
+    const { signRefreshToken } = await import("../src/middleware/auth.ts");
+    const { userService } = await import("../src/modules/user/service.ts");
+
+    const originalGetUserRecordById = userService.getUserRecordById;
+    userService.getUserRecordById = async () => null;
+
+    try {
+        const refreshToken = await signRefreshToken({
+            username: "missing-user",
+            sub: "8",
+            role: "普通用户",
+        });
+
+        const result = await authService.refresh(refreshToken);
+        assertEquals("error" in result, true);
+        if ("error" in result) {
+            assertEquals(result.error, "用户不存在，请重新登录");
+        }
+    } finally {
+        restore(
+            userService as unknown as Record<string, unknown>,
+            "getUserRecordById",
+            originalGetUserRecordById,
+        );
+    }
 });

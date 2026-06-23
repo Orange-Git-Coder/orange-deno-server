@@ -10,11 +10,8 @@
 
 import type { Context, Next } from "hono";
 import { logger } from "../utils/logger.ts";
-import {
-    hasPermission,
-    type Permission,
-    routeGuards,
-} from "../config/permissions.ts";
+import { ts } from "../utils/response.ts";
+import { hasPermission, type Permission, routeGuards } from "../config/permissions.ts";
 import type { JwtPayload } from "./auth.ts";
 
 /**
@@ -36,7 +33,7 @@ const forbidden = (c: Context, message: string) => {
             code: 403,
             message: `权限不足: ${message}`,
             data: null,
-            timestamp: new Date().toISOString(),
+            timestamp: ts(),
         },
         403 as never,
     );

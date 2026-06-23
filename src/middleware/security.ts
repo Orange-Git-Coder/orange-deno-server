@@ -3,13 +3,10 @@
  * 为所有响应添加安全头，并为每个请求注入唯一 requestId
  */
 import type { Context, Next } from "hono";
-import { logger } from "../utils/logger.ts";
 
 /** 生成简短的唯一请求 ID */
 const generateRequestId = (): string => {
-    return `req_${Date.now().toString(36)}_${
-        Math.random().toString(36).slice(2, 8)
-    }`;
+    return `req_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 };
 
 /**

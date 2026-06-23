@@ -24,19 +24,33 @@ export const config = {
     /** 数据库配置 */
     database: {
         /** 是否启用数据库 */
-        enabled: true,
-        /** 数据库主机 */
-        host: "localhost",
-        /** 数据库端口 */
-        port: 3306,
-        /** 数据库名称 */
-        database: "orange_deno",
-        /** 数据库用户 */
-        username: "root",
-        /** 数据库密码 */
-        password: "ServBay.dev",
-        /** 是否启用日志 */
+        enabled: false,
+        /** 数据库方言: mysql | sqlite | mongodb */
+        dialect: "mysql" as "mysql" | "sqlite" | "mongodb",
+        /** 是否启用 SQL 日志 */
         logging: false,
+
+        // ---------- MySQL / SQLite (Sequelize) 共用 ----------
+        /** 数据库主机 (MySQL only) */
+        host: "localhost",
+        /** 数据库端口 (MySQL only) */
+        port: 3306,
+        /** 数据库名称 (MySQL) / 文件名不含扩展名 (SQLite) */
+        database: "orange_deno",
+        /** 数据库用户 (MySQL only) */
+        username: "root",
+        /** 数据库密码 (MySQL only) */
+        password: "ServBay.dev",
+
+        // ---------- SQLite 专属 ----------
+        /** SQLite 文件存放目录 */
+        sqliteStorage: "./data",
+
+        // ---------- MongoDB 专属 ----------
+        /** MongoDB 连接 URI */
+        mongoUri: "mongodb://localhost:27017/orange_deno",
+        /** MongoDB 连接池大小 */
+        mongoPoolSize: 10,
     },
 
     /** JWT 配置 */
@@ -104,7 +118,7 @@ export const config = {
     /** 频率限制 */
     rateLimit: {
         /** 是否启用 */
-        enabled: true,
+        enabled: false,
         /** 时间窗口（秒） */
         windowSeconds: 60,
         /** 每窗口最大请求数（全局） */
@@ -141,6 +155,7 @@ export const printConfig = (): void => {
     console.log(
         `  数据库地址: ${config.database.host}:${config.database.port}/${config.database.database}`,
     );
+    console.log(`  数据库方言: ${config.database.dialect}`);
     console.log(`  数据库启用: ${config.database.enabled ? "是" : "否"}`);
     console.log(`  CORS 源:   ${config.cors.origin}`);
     console.log(`  日志级别: ${config.log.level}`);

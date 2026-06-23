@@ -14,6 +14,7 @@
  */
 import type { Context, Next } from "hono";
 import { logger } from "../utils/logger.ts";
+import { ts } from "../utils/response.ts";
 import { config } from "../config/index.ts";
 import { isRedisAvailable, redisRateLimit } from "../database/redis.ts";
 
@@ -27,7 +28,7 @@ interface WindowEntry {
 const memoryStore = new Map<string, WindowEntry>();
 
 // 定期清理过期条目（每 60 秒）
-let cleanTimer: number | null = null;
+let cleanTimer: ReturnType<typeof setInterval> | null = null;
 
 const ensureCleanTimer = (): void => {
     if (cleanTimer) return;
@@ -43,6 +44,15 @@ const ensureCleanTimer = (): void => {
         }
     }, 60_000);
 };
+
+/** 停止内存存储的清理定时器（优雅关闭时调用） */
+export const stopRateLimitCleanup = (): void => {
+    if (cleanTimer) {
+        clearInterval(cleanTimer);
+        cleanTimer = null;
+    }
+};
+
 ensureCleanTimer();
 
 // ======== 工具函数 ========
@@ -59,13 +69,17 @@ const rateLimitExceeded = (
     count: number,
     max: number,
 ): Response => {
-    logger.warn(`🚫 限流触发: IP=${getClientIp(c)} (${count}/${max}), 窗口${config.rateLimit.windowSeconds}s`);
+    logger.warn(
+        `🚫 限流触发: IP=${
+            getClientIp(c)
+        } (${count}/${max}), 窗口${config.rateLimit.windowSeconds}s`,
+    );
     return c.json(
         {
             code: 429,
             message: `请求过于频繁，请在 ${retryAfter} 秒后重试`,
             data: null,
-            timestamp: new Date().toISOString(),
+            timestamp: ts(),
         },
         429 as never,
     );

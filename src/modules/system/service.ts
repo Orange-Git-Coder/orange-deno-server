@@ -2,7 +2,7 @@
  * 系统管理模块服务层
  */
 
-import { logger } from "../../utils/logger.ts";
+import { errMsg } from "../../utils/response.ts";
 import { dbClient, DbStatus } from "../../database/client.ts";
 import { config } from "../../config/index.ts";
 
@@ -52,25 +52,14 @@ const openDatabase = async (): Promise<
     }
     try {
         const dbCfg = config.database;
-        await dbClient.open({
-            host: dbCfg.host,
-            port: dbCfg.port,
-            database: dbCfg.database,
-            username: dbCfg.username,
-            password: dbCfg.password,
-            dialect: "mysql",
-            logging: dbCfg.logging
-                ? (sql: string) => logger.debug(`SQL: ${sql}`)
-                : false,
-        });
+        await dbClient.open(dbCfg);
         return {
             success: true,
             status: dbClient.getStatus(),
             message: "数据库连接已开启",
         };
     } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : "未知错误";
-        return { success: false, status: dbClient.getStatus(), message };
+        return { success: false, status: dbClient.getStatus(), message: errMsg(err) };
     }
 };
 
@@ -92,8 +81,7 @@ const closeDatabase = async (): Promise<
             message: "数据库连接已关闭",
         };
     } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : "未知错误";
-        return { success: false, status: dbClient.getStatus(), message };
+        return { success: false, status: dbClient.getStatus(), message: errMsg(err) };
     }
 };
 
